@@ -81,7 +81,7 @@ function getDB() {
             id: INST_ID,
             name: 'Shamsul ulama madrassa',
             email: 'Shamsul_ulama_madrassa@gmail.com',
-            pass: '123456',
+            pass: 'Shamsul_ulama_madrassa@123',
             isActive: true,
             authMethod: 'dob',
             address: 'REg no. 10954 chelembrapadam, pottammal'
