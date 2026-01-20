@@ -80,8 +80,8 @@ function getDB() {
         data.institutions.push({
             id: INST_ID,
             name: 'Shamsul ulama madrassa',
-            email: 'admin@example.com',
-            pass: 'admin123',
+            email: 'Shamsul_ulama_madrassa@gmail.com',
+            pass: '123456',
             isActive: true,
             authMethod: 'dob',
             address: 'REg no. 10954 chelembrapadam, pottammal'
