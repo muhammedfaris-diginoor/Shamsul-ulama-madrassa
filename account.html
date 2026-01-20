@@ -29,23 +29,23 @@
             <div class="w-24 h-24 mx-auto mb-4">
                 <img src="logo.png" alt="Logo" class="w-full h-full object-contain">
             </div>
-            <h1 class="text-3xl font-bold text-blue-900 mb-2 tracking-tight">Shamsul ulama madrassa</h1>
+            <h1 class="text-3xl font-bold text-indigo-900 mb-2 tracking-tight">Shamsul ulama madrassa</h1>
             <p class="text-gray-500 text-sm">REg no. 10954 chelembrapadam, pottammal</p>
         </div>
         <div class="grid md:grid-cols-2 gap-8 max-w-4xl w-full">
             <div onclick="showLogin('inst')"
-                class="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 cursor-pointer hover:shadow-2xl hover:border-blue-200 transition transform hover:-translate-y-1 group">
+                class="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 cursor-pointer hover:shadow-2xl hover:border-indigo-200 transition transform hover:-translate-y-1 group">
                 <div
-                    class="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600 text-3xl mb-6 group-hover:bg-blue-600 group-hover:text-white transition">
+                    class="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center text-indigo-600 text-3xl mb-6 group-hover:bg-indigo-600 group-hover:text-white transition">
                     <i class="fas fa-university"></i>
                 </div>
                 <h3 class="text-2xl font-bold text-gray-800 mb-2">Admin Login</h3>
                 <p class="text-gray-500">Institution Management</p>
             </div>
             <div onclick="showLogin('student')"
-                class="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 cursor-pointer hover:shadow-2xl hover:border-purple-200 transition transform hover:-translate-y-1 group">
+                class="bg-white p-8 rounded-3xl shadow-xl border border-gray-100 cursor-pointer hover:shadow-2xl hover:border-emerald-200 transition transform hover:-translate-y-1 group">
                 <div
-                    class="w-16 h-16 bg-purple-100 rounded-2xl flex items-center justify-center text-purple-600 text-3xl mb-6 group-hover:bg-purple-600 group-hover:text-white transition">
+                    class="w-16 h-16 bg-emerald-50 rounded-2xl flex items-center justify-center text-emerald-600 text-3xl mb-6 group-hover:bg-emerald-600 group-hover:text-white transition">
                     <i class="fas fa-user-graduate"></i>
                 </div>
                 <h3 class="text-2xl font-bold text-gray-800 mb-2">Student</h3>
@@ -62,42 +62,45 @@
     <section id="view-login" class="hidden min-h-screen flex items-center justify-center p-4 bg-white fade-in">
         <div class="max-w-md w-full">
             <button onclick="goBackToLanding()"
-                class="mb-8 text-gray-500 hover:text-blue-600 flex items-center gap-2 font-medium transition"><i
+                class="mb-8 text-gray-500 hover:text-indigo-600 flex items-center gap-2 font-medium transition"><i
                     class="fas fa-arrow-left"></i> Back</button>
 
             <div id="login-form-inst" class="hidden">
-                <h2 class="text-3xl font-bold text-blue-600 mb-2">Admin Login</h2>
+                <h2 class="text-3xl font-bold text-indigo-900 mb-2">Admin Login</h2>
                 <form onsubmit="handleInstLogin(event)">
                     <div class="mb-4"><label
                             class="block text-xs font-bold text-gray-500 uppercase mb-1">Email</label><input
                             type="email" id="inst-email"
-                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200" required>
+                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-200"
+                            required>
                     </div>
                     <div class="mb-6"><label
                             class="block text-xs font-bold text-gray-500 uppercase mb-1">Password</label><input
                             type="password" id="inst-pass"
-                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-200" required>
+                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-indigo-200"
+                            required>
                     </div>
                     <div class="text-right mb-4"><button type="button" onclick="initForgotPassword()"
-                            class="text-sm text-blue-600 hover:text-blue-800 font-semibold">Forgot Password?</button>
+                            class="text-sm text-indigo-600 hover:text-indigo-800 font-semibold">Forgot
+                            Password?</button>
                     </div>
                     <button type="submit" id="btn-inst-login"
-                        class="w-full btn-master btn-primary py-3 rounded-lg text-lg shadow-lg">Login</button>
+                        class="w-full btn-master bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg text-lg shadow-lg">Login</button>
                     <!-- Registration Link Removed for Single Institution -->
                 </form>
             </div>
 
             <div id="login-form-student" class="hidden">
-                <h2 class="text-3xl font-bold text-purple-600 mb-2">Student Login</h2>
+                <h2 class="text-3xl font-bold text-emerald-600 mb-2">Student Login</h2>
                 <form onsubmit="handleStudentLogin(event)">
                     <div class="hidden">
                         <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Select Institution</label>
                         <select id="student-inst-select" onchange="checkInstAuthMethod()"
-                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-purple-200 bg-white"></select>
+                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-emerald-200 bg-white"></select>
                     </div>
                     <div class="mb-4"><label class="block text-xs font-bold text-gray-500 uppercase mb-1">Admission
                             Number</label><input type="text" id="student-adm"
-                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-purple-200"
+                            class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-emerald-200"
                             required></div>
 
                     <div class="mb-6">
@@ -135,33 +138,46 @@
         </div>
     </section>
 
-    <section id="view-inst" class="hidden min-h-screen flex fade-in bg-gray-50">
-        <aside class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col fixed h-full z-20">
-            <div class="p-6 border-b border-gray-100">
+    <section id="view-inst" class="hidden min-h-screen flex fade-in bg-gray-50 relative">
+        <!-- Mobile Overlay -->
+        <div id="inst-overlay" onclick="toggleSidebar('inst-sidebar', 'inst-overlay')"
+            class="fixed inset-0 bg-black/50 z-20 hidden md:hidden glass"></div>
+
+        <aside id="inst-sidebar"
+            class="transform -translate-x-full md:translate-x-0 transition-transform duration-300 fixed md:static inset-y-0 left-0 z-30 w-64 bg-white border-r border-gray-200 flex flex-col h-full shadow-2xl md:shadow-none">
+            <div class="p-6 border-b border-gray-100 flex justify-between items-center">
                 <div class="flex items-center gap-3">
                     <img src="logo.png" alt="Logo" class="w-8 h-8 object-contain">
-                    <h2 class="text-sm font-bold text-blue-900 leading-tight">Shamsul ulama<br>madrassa</h2>
+                    <h2 class="text-sm font-bold text-indigo-900 leading-tight">Shamsul ulama<br>madrassa</h2>
                 </div>
-                <p class="text-[10px] text-gray-400 mt-2 pl-0">REg no. 10954 chelembrapadam, pottammal</p>
+                <!-- Close Button Mobile -->
+                <button onclick="toggleSidebar('inst-sidebar', 'inst-overlay')"
+                    class="md:hidden text-gray-400 hover:text-red-500">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
             </div>
+            <div class="px-6 py-2 md:hidden">
+                <p class="text-[10px] text-gray-400">REg no. 10954 chelembrapadam, pottammal</p>
+            </div>
+
             <nav class="flex-1 p-4 space-y-2 overflow-y-auto">
                 <button onclick="showInstTab('home')" id="nav-home"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-home w-6"></i> Overview</button>
                 <button onclick="showInstTab('classes')" id="nav-classes"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-school w-6"></i> Classes</button>
                 <button onclick="showInstTab('students')" id="nav-students"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-user-graduate w-6"></i> Students</button>
                 <button onclick="showInstTab('exams')" id="nav-exams"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-calendar-alt w-6"></i> Exams</button>
                 <button onclick="showInstTab('publish')" id="nav-publish"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-edit w-6"></i> Publish Result</button>
                 <button onclick="showInstTab('profile')" id="nav-profile"
-                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-blue-50 hover:text-blue-600 transition flex items-center font-medium text-gray-600"><i
+                    class="nav-item w-full text-left px-4 py-3 rounded-lg hover:bg-indigo-50 hover:text-indigo-600 transition flex items-center font-medium text-gray-600"><i
                         class="fas fa-user-circle w-6"></i> Profile</button>
             </nav>
             <div class="p-4 border-t border-gray-100">
@@ -170,9 +186,15 @@
                         class="fas fa-sign-out-alt"></i> Logout</button>
             </div>
         </aside>
-        <main class="flex-1 md:ml-64 p-4 md:p-8 overflow-y-auto bg-gray-50 min-h-screen">
+        <main class="flex-1 w-full p-4 md:p-8 overflow-y-auto bg-gray-50 min-h-screen">
             <header class="flex justify-between items-center mb-8">
-                <h2 id="inst-page-title" class="text-2xl font-bold text-gray-800">Dashboard</h2>
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar('inst-sidebar', 'inst-overlay')"
+                        class="md:hidden text-gray-600 hover:text-indigo-600 transition bg-white p-2 rounded-lg shadow-sm border border-gray-200">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <h2 id="inst-page-title" class="text-2xl font-bold text-gray-800">Dashboard</h2>
+                </div>
                 <div class="text-sm text-gray-500 bg-white px-3 py-1 rounded-full border shadow-sm"
                     id="current-date-display"></div>
             </header>
@@ -180,20 +202,29 @@
         </main>
     </section>
 
-    <section id="view-student" class="hidden min-h-screen bg-[#f3f4f6] flex flex-col md:flex-row fade-in font-inter">
+    <section id="view-student"
+        class="hidden min-h-screen bg-[#f3f4f6] flex flex-col md:flex-row fade-in font-inter relative">
+        <!-- Mobile Overlay -->
+        <div id="student-overlay" onclick="toggleSidebar('student-sidebar', 'student-overlay')"
+            class="fixed inset-0 bg-black/50 z-20 hidden md:hidden glass"></div>
 
-        <aside
-            class="w-full md:w-72 bg-white border-r border-gray-200 flex-shrink-0 flex flex-col h-full fixed md:relative z-20">
-            <div class="p-8 border-b border-gray-100">
+        <aside id="student-sidebar"
+            class="transform -translate-x-full md:translate-x-0 transition-transform duration-300 fixed md:static inset-y-0 left-0 z-30 w-72 bg-white border-r border-gray-200 flex-shrink-0 flex flex-col h-full shadow-2xl md:shadow-none">
+            <div class="p-8 border-b border-gray-100 flex justify-between items-start">
                 <div class="flex items-center gap-4 mb-1">
                     <div
-                        class="w-12 h-12 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-xl shadow-lg shadow-purple-200">
+                        class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-xl shadow-lg shadow-emerald-200">
                         <i class="fas fa-user-graduate"></i>
                     </div>
                     <div>
                         <h2 class="font-bold text-gray-800 text-lg leading-tight">Student<br>Portal</h2>
                     </div>
                 </div>
+                <!-- Close Button Mobile -->
+                <button onclick="toggleSidebar('student-sidebar', 'student-overlay')"
+                    class="md:hidden text-gray-400 hover:text-red-500 mt-2">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
             </div>
 
             <div class="p-6">
@@ -211,25 +242,25 @@
 
                 <nav class="space-y-1">
                     <button onclick="showStudentTab('results')" id="st-nav-results"
-                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-purple-600 transition flex items-center gap-3 font-semibold group">
+                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-emerald-600 transition flex items-center gap-3 font-semibold group">
                         <div class="w-6 text-center"><i class="fas fa-th-large group-hover:scale-110 transition"></i>
                         </div> Dashboard
                     </button>
 
                     <button onclick="showStudentTab('certificates')" id="st-nav-certificates"
-                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-purple-600 transition flex items-center gap-3 font-semibold group">
+                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-emerald-600 transition flex items-center gap-3 font-semibold group">
                         <div class="w-6 text-center"><i class="fas fa-certificate group-hover:scale-110 transition"></i>
                         </div> Certificates
                     </button>
 
                     <button onclick="showStudentTab('profile')" id="st-nav-profile"
-                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-purple-600 transition flex items-center gap-3 font-semibold group">
+                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-emerald-600 transition flex items-center gap-3 font-semibold group">
                         <div class="w-6 text-center"><i class="fas fa-user-circle group-hover:scale-110 transition"></i>
                         </div> My Profile
                     </button>
 
                     <button onclick="showStudentTab('security')" id="st-nav-security"
-                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-purple-600 transition flex items-center gap-3 font-semibold group">
+                        class="nav-item w-full text-left px-4 py-3.5 rounded-xl hover:bg-gray-50 text-gray-600 hover:text-emerald-600 transition flex items-center gap-3 font-semibold group">
                         <div class="w-6 text-center"><i class="fas fa-shield-alt group-hover:scale-110 transition"></i>
                         </div> Security
                     </button>
@@ -244,7 +275,20 @@
             </div>
         </aside>
 
-        <main class="flex-1 p-4 md:p-10 overflow-y-auto h-screen">
+        <main class="flex-1 p-4 md:p-10 overflow-y-auto h-screen bg-[#f3f4f6]">
+            <!-- Mobile Header Student -->
+            <header class="flex md:hidden justify-between items-center mb-6">
+                <div class="flex items-center gap-4">
+                    <button onclick="toggleSidebar('student-sidebar', 'student-overlay')"
+                        class="text-gray-600 hover:text-emerald-600 transition bg-white p-2 rounded-lg shadow-sm border border-gray-200">
+                        <i class="fas fa-bars text-xl"></i>
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <img src="logo.png" class="w-6 h-6 object-contain">
+                        <h2 class="font-bold text-gray-800">Student Portal</h2>
+                    </div>
+                </div>
+            </header>
             <header class="flex flex-col md:flex-row md:justify-between md:items-center mb-10 gap-4">
                 <div>
                     <h1 class="text-3xl font-black text-gray-800 tracking-tight" id="st-page-title">Dashboard</h1>

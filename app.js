@@ -109,6 +109,30 @@ function saveSession(user, role) {
     localStorage.setItem(SESSION_KEY, JSON.stringify({ id: user.id, role, timestamp: Date.now() }));
 }
 
+// --- SIDEBAR LOGIC ---
+function toggleSidebar(sidebarId, overlayId) {
+    const sidebar = document.getElementById(sidebarId);
+    const overlay = document.getElementById(overlayId);
+    if (!sidebar || !overlay) return;
+
+    if (sidebar.classList.contains('-translate-x-full')) {
+        // Open
+        sidebar.classList.remove('-translate-x-full');
+        overlay.classList.remove('hidden');
+    } else {
+        // Close
+        sidebar.classList.add('-translate-x-full');
+        overlay.classList.add('hidden');
+    }
+}
+
+function closeSidebar(sidebarId, overlayId) {
+    const sidebar = document.getElementById(sidebarId);
+    const overlay = document.getElementById(overlayId);
+    if (sidebar) sidebar.classList.add('-translate-x-full');
+    if (overlay) overlay.classList.add('hidden');
+}
+
 function clearSession() {
     localStorage.removeItem(SESSION_KEY);
     window.location.href = 'index.html'; // Redirect to landing
@@ -301,6 +325,7 @@ function showStudentTab(tabName) {
     const title = document.getElementById('st-page-title');
     const db = getDB();
     updateSidebarActive(tabName);
+    closeSidebar('student-sidebar', 'student-overlay'); // Auto close on mobile
 
     if (tabName === 'results') {
         if (title) title.innerText = 'Dashboard Overview';
@@ -312,12 +337,12 @@ function showStudentTab(tabName) {
         let html = `
             <div class="mb-8 fade-in">
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4 max-w-sm">
-                    <div class="w-12 h-12 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fas fa-book-open"></i></div>
+                    <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fas fa-book-open"></i></div>
                     <div><p class="text-xs text-gray-400 font-bold uppercase tracking-wider">Exams Taken</p><p class="text-2xl font-black text-gray-800">${totalExams}</p></div>
                 </div>
             </div>
             
-            <h3 class="font-bold text-gray-800 mb-4 text-lg flex items-center gap-2"><i class="fas fa-history text-blue-500"></i> Recent Results</h3>
+            <h3 class="font-bold text-gray-800 mb-4 text-lg flex items-center gap-2"><i class="fas fa-history text-emerald-500"></i> Recent Results</h3>
         `;
 
         if (myResults.length === 0) {
@@ -337,17 +362,17 @@ function showStudentTab(tabName) {
                 // UPDATED: Removed Status Badge and Score/Percentage Text
                 html += `
                 <div class="bg-white rounded-2xl p-0 shadow-sm border border-gray-100 hover:shadow-md transition group overflow-hidden relative">
-                    <div class="absolute top-0 left-0 w-1.5 h-full ${isPass ? 'bg-green-500' : 'bg-red-500'}"></div>
+                    <div class="absolute top-0 left-0 w-1.5 h-full ${isPass ? 'bg-emerald-500' : 'bg-red-500'}"></div>
                     <div class="p-6">
                         <div class="flex justify-between items-start mb-2">
                             <div>
-                                <h4 class="font-bold text-lg text-gray-800 group-hover:text-blue-600 transition">${exam.name}</h4>
+                                <h4 class="font-bold text-lg text-gray-800 group-hover:text-emerald-600 transition">${exam.name}</h4>
                                 <p class="text-xs text-gray-400 font-medium mt-1">ID: ${res.id.substr(0, 8)}</p>
                             </div>
                         </div>
                         
                         <div class="flex items-center justify-end mt-4 pt-4 border-t border-gray-50">
-                            <button onclick="viewMarksheet('${res.id}')" class="px-5 py-2.5 rounded-xl bg-gray-900 text-white font-bold text-sm hover:bg-blue-600 transition shadow-lg shadow-gray-200 flex items-center gap-2">
+                            <button onclick="viewMarksheet('${res.id}')" class="px-5 py-2.5 rounded-xl bg-indigo-900 text-white font-bold text-sm hover:bg-emerald-600 transition shadow-lg shadow-gray-200 flex items-center gap-2">
                                 Marksheet <i class="fas fa-arrow-right"></i>
                             </button>
                         </div>
@@ -362,7 +387,7 @@ function showStudentTab(tabName) {
         // ... (Keep existing Certificates logic)
         if (title) title.innerText = 'My Certificates';
         const myResults = db.results.filter(r => r.studentId === currentUser.id && r.status === 'PASS');
-        let html = `<div class="bg-blue-600 text-white p-6 rounded-2xl shadow-lg mb-8 bg-gradient-to-r from-blue-600 to-indigo-600 relative overflow-hidden"><div class="absolute right-0 top-0 opacity-10 transform translate-x-10 -translate-y-10"><i class="fas fa-certificate text-9xl"></i></div><h3 class="font-bold text-2xl mb-1 relative z-10">Achievements</h3><p class="text-blue-100 text-sm relative z-10">Official certificates for passed examinations.</p></div>`;
+        let html = `<div class="bg-indigo-600 text-white p-6 rounded-2xl shadow-lg mb-8 bg-gradient-to-r from-emerald-600 to-indigo-900 relative overflow-hidden"><div class="absolute right-0 top-0 opacity-10 transform translate-x-10 -translate-y-10"><i class="fas fa-certificate text-9xl"></i></div><h3 class="font-bold text-2xl mb-1 relative z-10">Achievements</h3><p class="text-indigo-100 text-sm relative z-10">Official certificates for passed examinations.</p></div>`;
         if (myResults.length === 0) {
             html += `<div class="bg-white p-12 rounded-2xl shadow-sm border border-gray-100 text-center text-gray-500"><i class="fas fa-award text-4xl mb-3 text-gray-300"></i><p>No certificates earned yet.</p></div>`;
         } else {
@@ -380,7 +405,7 @@ function showStudentTab(tabName) {
         if (title) title.innerText = 'My Profile';
         const s = db.students.find(stu => stu.id === currentUser.id);
         const photoHTML = s.profileImage ? `<img src="${s.profileImage}" class="w-full h-full object-cover rounded-xl" id="pf-img-preview">` : `<div class="w-full h-full bg-gray-50 flex items-center justify-center text-gray-300 rounded-xl" id="pf-img-preview"><i class="fas fa-user text-3xl"></i></div>`;
-        content.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden fade-in"><div class="h-32 bg-gradient-to-r from-purple-600 to-blue-600"></div><div class="px-8 pb-8"><div class="relative flex justify-between items-end -mt-12 mb-8"><div class="w-24 h-24 bg-white p-1 rounded-2xl shadow-lg cursor-pointer" onclick="document.getElementById('pf-img-file').click()">${photoHTML}<div class="absolute bottom-0 right-0 bg-blue-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white text-xs hover:bg-blue-700 transition"><i class="fas fa-camera"></i></div></div><input type="file" id="pf-img-file" accept="image/*" class="hidden" onchange="handleProfileImageSelect(this)"><button onclick="saveStudentProfile()" id="btn-save-profile" class="bg-blue-600 text-white px-6 py-2.5 rounded-xl hover:bg-blue-700 font-bold shadow-lg shadow-blue-200 transition">Save Changes</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="col-span-1 md:col-span-2"><h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Personal Details</h4></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Father's Name</label><input id="pf-father" value="${s.fatherName || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Mother's Name</label><input id="pf-mother" value="${s.motherName || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Mobile</label><input id="pf-mobile" value="${s.mobile || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">ID Marks</label><input id="pf-idmark" value="${s.idMark || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none transition"></div><div class="col-span-1 md:col-span-2"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Address</label><textarea id="pf-address" rows="3" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-blue-100 outline-none transition">${s.address || ''}</textarea></div></div></div></div>`;
+        content.innerHTML = `<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden fade-in"><div class="h-32 bg-gradient-to-r from-emerald-600 to-indigo-900"></div><div class="px-8 pb-8"><div class="relative flex justify-between items-end -mt-12 mb-8"><div class="w-24 h-24 bg-white p-1 rounded-2xl shadow-lg cursor-pointer" onclick="document.getElementById('pf-img-file').click()">${photoHTML}<div class="absolute bottom-0 right-0 bg-emerald-600 text-white w-8 h-8 rounded-full flex items-center justify-center border-2 border-white text-xs hover:bg-emerald-700 transition"><i class="fas fa-camera"></i></div></div><input type="file" id="pf-img-file" accept="image/*" class="hidden" onchange="handleProfileImageSelect(this)"><button onclick="saveStudentProfile()" id="btn-save-profile" class="bg-indigo-600 text-white px-6 py-2.5 rounded-xl hover:bg-indigo-700 font-bold shadow-lg shadow-indigo-200 transition">Save Changes</button></div><div class="grid grid-cols-1 md:grid-cols-2 gap-6"><div class="col-span-1 md:col-span-2"><h4 class="font-bold text-gray-800 border-b pb-2 mb-2">Personal Details</h4></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Father's Name</label><input id="pf-father" value="${s.fatherName || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Mother's Name</label><input id="pf-mother" value="${s.motherName || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Mobile</label><input id="pf-mobile" value="${s.mobile || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition"></div><div><label class="block text-xs font-bold text-gray-400 uppercase mb-1">ID Marks</label><input id="pf-idmark" value="${s.idMark || ''}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition"></div><div class="col-span-1 md:col-span-2"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Address</label><textarea id="pf-address" rows="3" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-100 outline-none transition">${s.address || ''}</textarea></div></div></div></div>`;
     } else if (tabName === 'security') {
         // ... (Keep existing Security logic)
         if (title) title.innerText = 'Security Settings';
@@ -546,6 +571,7 @@ function showInstTab(tabName) {
     const db = getDB();
     safeSetText('inst-page-title', tabName.charAt(0).toUpperCase() + tabName.slice(1));
     updateSidebarActive(tabName);
+    closeSidebar('inst-sidebar', 'inst-overlay'); // Auto close on mobile
 
     if (tabName === 'home') {
         const cCount = db.classes.filter(c => c.institutionId === currentUser.id).length;
