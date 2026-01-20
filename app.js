@@ -546,7 +546,6 @@ function showInstTab(tabName) {
     const db = getDB();
     safeSetText('inst-page-title', tabName.charAt(0).toUpperCase() + tabName.slice(1));
     updateSidebarActive(tabName);
-    closeMobileSidebar('inst');
 
     if (tabName === 'home') {
         const cCount = db.classes.filter(c => c.institutionId === currentUser.id).length;
