@@ -256,12 +256,14 @@ function handleInstLogin(e) {
 function handleStudentLogin(e) {
     e.preventDefault();
     setButtonLoading('btn-student-login', true);
-    const instId = document.getElementById('student-inst-select').value;
+
+    // Hardcoded Institution ID for Single Inst Mode
+    const instId = INST_ID;
     const adm = document.getElementById('student-adm').value;
     const cred = document.getElementById('student-cred').value;
 
     setTimeout(() => {
-        if (!instId) { setButtonLoading('btn-student-login', false); return showToast('Select Inst', 'error'); }
+        // No need to check if instId exists as it is hardcoded
         const db = getDB();
         const inst = db.institutions.find(i => i.id === instId);
         const user = db.students.find(s => s.institutionId === instId && s.admissionNo === adm);
