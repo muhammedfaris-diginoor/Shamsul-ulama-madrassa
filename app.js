@@ -1190,4 +1190,64 @@ async function downloadCertPDF() {
         showToast("Download failed", "error");
     }
 }
-async function shareResult(type) { const element = document.getElementById('mk-printable'); if (!element) return showToast("Error", "error"); try { const canvas = await html2canvas(element, { scale: 2, useCORS: true }); if (type === 'image') { canvas.toBlob(async (blob) => { const file = new File([blob], "result.png", { type: "image/png" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: 'Result', files: [file] }); } else { const link = document.createElement('a'); link.download = 'result.png'; link.href = canvas.toDataURL(); link.click(); } }); } else if (type === 'pdf') { const imgData = canvas.toDataURL('image/png'); const { jsPDF } = window.jspdf; const pdf = new jsPDF('p', 'mm', 'a4'); const pdfWidth = pdf.internal.pageSize.getWidth(); const pdfHeight = (canvas.height * pdfWidth) / canvas.width; pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight); const pdfBlob = pdf.output('blob'); const file = new File([pdfBlob], "result.pdf", { type: "application/pdf" }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ title: 'Result PDF', files: [file] }); } else { pdf.save("result.pdf"); } } } catch (err) { console.error(err); showToast("Sharing failed", "error"); } }
+async function shareResult(type) {
+    const element = document.getElementById('mk-printable');
+    if (!element) return showToast("Error", "error");
+
+    try {
+        // Capture the element
+        const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+
+        if (type === 'image') {
+            canvas.toBlob(async (blob) => {
+                const file = new File([blob], "result.png", { type: "image/png" });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ title: 'Result', files: [file] });
+                } else {
+                    const link = document.createElement('a');
+                    link.download = 'result.png';
+                    link.href = canvas.toDataURL();
+                    link.click();
+                }
+            });
+        } else if (type === 'pdf') {
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+
+            // A4 dimensions in mm: 210 x 297
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pageHeight = pdf.internal.pageSize.getHeight();
+
+            // Calculate image height maintaining aspect ratio
+            const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            // First page
+            pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+            heightLeft -= pageHeight;
+
+            // Add extra pages if image is longer than one page
+            while (heightLeft > 0) {
+                position -= pageHeight; // Move the image up
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, pdfWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+
+            const pdfBlob = pdf.output('blob');
+            const file = new File([pdfBlob], "result.pdf", { type: "application/pdf" });
+
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title: 'Result PDF', files: [file] });
+            } else {
+                pdf.save("result.pdf");
+            }
+        }
+    } catch (err) {
+        console.error(err);
+        showToast("Sharing failed", "error");
+    }
+}
