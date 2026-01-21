@@ -310,125 +310,122 @@
     </section>
 
     <section id="view-marksheet"
-        class="hidden min-h-screen bg-gray-800 p-4 md:p-8 fade-in flex justify-center overflow-y-auto fixed inset-0 z-50">
-        <div class="fixed bottom-8 right-8 flex flex-col gap-3 no-print z-50">
-            <div class="bg-white p-2 rounded-2xl shadow-2xl flex flex-col gap-2 border border-gray-200">
-                <button onclick="viewCertificate()"
-                    class="w-12 h-12 rounded-xl bg-yellow-50 text-yellow-600 hover:bg-yellow-500 hover:text-white transition flex items-center justify-center text-xl"
-                    title="Get Certificate"><i class="fas fa-certificate"></i></button>
-                <div class="h-px bg-gray-200 mx-2"></div>
-                <button onclick="shareResult('pdf')"
-                    class="w-12 h-12 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-xl"><i
-                        class="fas fa-file-pdf"></i></button>
-                <button onclick="shareResult('image')"
-                    class="w-12 h-12 rounded-xl bg-green-50 text-green-600 hover:bg-green-600 hover:text-white transition flex items-center justify-center text-xl"><i
-                        class="fas fa-image"></i></button>
-                <div class="w-px bg-gray-300 mx-1"></div>
-                <button onclick="window.print()"
-                    class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition flex items-center justify-center text-xl"><i
-                        class="fas fa-print"></i></button>
-                <button onclick="closeMarksheet()"
-                    class="w-12 h-12 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-800 hover:text-white transition flex items-center justify-center text-xl"><i
-                        class="fas fa-times"></i></button>
-            </div>
-        </div>
+        class="hidden min-h-screen bg-gray-800 p-2 md:p-8 flex flex-col items-center overflow-y-auto fixed inset-0 z-50 pb-36 md:pb-8">
 
         <div id="mk-printable"
-            class="w-full max-w-[210mm] min-h-[297mm] bg-white shadow-2xl relative mx-auto overflow-hidden rounded-sm">
-            <div class="h-3 bg-gradient-to-r from-blue-700 via-blue-500 to-blue-700"></div>
-            <div class="p-10 md:p-12 relative h-full flex flex-col">
+            class="w-full max-w-[210mm] min-h-[297mm] bg-white shadow-2xl relative mx-auto overflow-hidden rounded-sm fade-in">
+            <div class="h-2 md:h-3 bg-gradient-to-r from-blue-700 via-blue-500 to-blue-700"></div>
+            <div class="p-4 md:p-12 relative h-full flex flex-col">
                 <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-[0.02]"><i
-                        class="fas fa-university text-[400px]"></i></div>
+                        class="fas fa-university text-[200px] md:text-[400px]"></i></div>
 
-                <header class="flex justify-between items-end border-b-2 border-gray-900 pb-6 mb-8 relative z-10">
-                    <div class="flex gap-5 items-center">
-                        <img src="logo.png" alt="Institution Logo" class="w-16 h-16 object-contain">
+                <header
+                    class="flex justify-between items-end border-b-2 border-gray-900 pb-4 md:pb-6 mb-4 md:mb-8 relative z-10">
+                    <div class="flex gap-3 md:gap-5 items-center">
+                        <img src="logo.png" alt="Institution Logo" class="w-12 h-12 md:w-16 md:h-16 object-contain">
 
                         <div>
-                            <h1 class="text-3xl font-black text-gray-900 uppercase tracking-tight leading-none"
+                            <h1 class="text-xl md:text-3xl font-black text-gray-900 uppercase tracking-tight leading-none"
                                 id="mk-inst-name">Institution Name</h1>
-                            <p class="text-gray-500 font-bold text-xs tracking-widest uppercase mt-1">Official Academic
+                            <p
+                                class="text-gray-500 font-bold text-[10px] md:text-xs tracking-widest uppercase mt-0.5 md:mt-1">
+                                Official Academic
                                 Transcript</p>
                         </div>
                     </div>
                     <div class="text-right">
-                        <div class="text-4xl font-black text-gray-200 tracking-tighter">RESULT</div>
-                        <p class="text-xs text-gray-500 font-mono mt-1">Generated: <span id="mk-date">--</span></p>
+                        <div class="text-2xl md:text-4xl font-black text-gray-200 tracking-tighter">RESULT</div>
+                        <p class="text-[10px] md:text-xs text-gray-500 font-mono mt-1">Generated: <span
+                                id="mk-date">--</span></p>
                     </div>
                 </header>
 
-                <div class="bg-gray-50 rounded-xl p-6 border border-gray-200 mb-8 relative z-10">
-                    <div class="flex items-start gap-6">
-                        <div class="flex-1 grid grid-cols-2 gap-y-5 gap-x-8">
+                <div class="bg-gray-50 rounded-xl p-4 md:p-6 border border-gray-200 mb-6 md:mb-8 relative z-10">
+                    <div class="flex items-start gap-4 md:gap-6">
+                        <div class="flex-1 grid grid-cols-2 gap-y-3 md:gap-y-5 gap-x-4 md:gap-x-8">
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Student
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                    Student
                                     Name</p>
-                                <p class="text-lg font-bold text-gray-900 truncate" id="mk-name">--</p>
+                                <p class="text-sm md:text-lg font-bold text-gray-900 truncate" id="mk-name">--</p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
                                     Examination</p>
-                                <p class="text-lg font-bold text-gray-900 truncate" id="mk-exam">--</p>
+                                <p class="text-sm md:text-lg font-bold text-gray-900 truncate" id="mk-exam">--</p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Admission
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                    Admission
                                     No</p>
-                                <p class="text-base font-mono font-semibold text-gray-700" id="mk-adm">--</p>
+                                <p class="text-xs md:text-base font-mono font-semibold text-gray-700" id="mk-adm">--</p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Class</p>
-                                <p class="text-base font-semibold text-gray-700" id="mk-class">--</p>
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                    Class</p>
+                                <p class="text-xs md:text-base font-semibold text-gray-700" id="mk-class">--</p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Date of
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                    Date of
                                     Birth</p>
-                                <p class="text-base font-medium text-gray-600" id="mk-dob">--</p>
+                                <p class="text-xs md:text-base font-medium text-gray-600" id="mk-dob">--</p>
                             </div>
                             <div>
-                                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
+                                <p
+                                    class="text-[9px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">
                                     Attendance</p>
-                                <p class="text-base font-bold text-blue-700" id="mk-attendance">--</p>
+                                <p class="text-xs md:text-base font-bold text-blue-700" id="mk-attendance">--</p>
                             </div>
                         </div>
-                        <div class="w-28 h-32 bg-white border-2 border-gray-200 rounded-lg flex-shrink-0 overflow-hidden shadow-sm flex items-center justify-center"
-                            id="mk-photo-container"><i class="fas fa-user text-gray-300 text-4xl"></i></div>
+                        <div class="w-20 h-24 md:w-28 md:h-32 bg-white border-2 border-gray-200 rounded-lg flex-shrink-0 overflow-hidden shadow-sm flex items-center justify-center"
+                            id="mk-photo-container"><i class="fas fa-user text-gray-300 text-3xl md:text-4xl"></i></div>
                     </div>
                 </div>
 
-                <div class="mb-8 relative z-10 flex-grow">
-                    <table class="w-full border-collapse text-sm">
+                <div class="mb-4 md:mb-8 relative z-10 flex-grow">
+                    <table class="w-full border-collapse text-xs md:text-sm">
                         <thead>
                             <tr class="bg-gray-900 text-white border-b-4 border-blue-600">
-                                <th class="p-3 text-left font-bold rounded-tl-md w-5/12">Subject</th>
-                                <th class="p-3 text-center font-bold w-2/12">Max Marks</th>
-                                <th class="p-3 text-center font-bold w-2/12">Obtained</th>
-                                <th class="p-3 text-center font-bold w-2/12 rounded-tr-md">Grade</th>
+                                <th class="p-2 md:p-3 text-left font-bold rounded-tl-md w-5/12">Subject</th>
+                                <th class="p-2 md:p-3 text-center font-bold w-2/12">Max Marks</th>
+                                <th class="p-2 md:p-3 text-center font-bold w-2/12">Obtained</th>
+                                <th class="p-2 md:p-3 text-center font-bold w-2/12 rounded-tr-md">Grade</th>
                             </tr>
                         </thead>
                         <tbody id="mk-tbody" class="text-gray-700 font-medium"></tbody>
                         <tfoot class="bg-gray-100 font-bold text-gray-900 border-t-2 border-gray-900">
                             <tr>
-                                <td class="p-3 text-right text-base">GRAND TOTAL</td>
-                                <td class="p-3 text-center text-base" id="mk-total-max">0</td>
-                                <td class="p-3 text-center text-base text-blue-700" id="mk-total-obt">0</td>
+                                <td class="p-2 md:p-3 text-right text-sm md:text-base">GRAND TOTAL</td>
+                                <td class="p-2 md:p-3 text-center text-sm md:text-base" id="mk-total-max">0</td>
+                                <td class="p-2 md:p-3 text-center text-sm md:text-base text-blue-700" id="mk-total-obt">
+                                    0</td>
                                 <td class="p-3"></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
 
-                <div class="grid grid-cols-3 gap-4 mb-16 relative z-10">
-                    <div class="p-5 border rounded-lg bg-blue-50 border-blue-100 text-center">
-                        <p class="text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1">Percentage</p>
-                        <p class="text-3xl font-black text-blue-700" id="mk-percentage">0%</p>
+                <div class="grid grid-cols-3 gap-2 md:gap-4 mb-4 md:mb-16 relative z-10">
+                    <div class="p-2 md:p-5 border rounded-lg bg-blue-50 border-blue-100 text-center">
+                        <p class="text-[8px] md:text-[10px] font-bold text-blue-500 uppercase tracking-wider mb-1">
+                            Percentage</p>
+                        <p class="text-lg md:text-3xl font-black text-blue-700" id="mk-percentage">0%</p>
                     </div>
-                    <div class="p-5 border rounded-lg bg-purple-50 border-purple-100 text-center">
-                        <p class="text-[10px] font-bold text-purple-500 uppercase tracking-wider mb-1">Class Rank</p>
-                        <p class="text-3xl font-black text-purple-700" id="mk-rank">-</p>
+                    <div class="p-2 md:p-5 border rounded-lg bg-purple-50 border-purple-100 text-center">
+                        <p class="text-[8px] md:text-[10px] font-bold text-purple-500 uppercase tracking-wider mb-1">
+                            Class Rank</p>
+                        <p class="text-lg md:text-3xl font-black text-purple-700" id="mk-rank">-</p>
                     </div>
-                    <div class="p-5 border rounded-lg bg-gray-900 text-white text-center">
-                        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Final Status</p>
-                        <p class="text-3xl font-black text-green-400" id="mk-final-status">PASS</p>
+                    <div class="p-2 md:p-5 border rounded-lg bg-gray-900 text-white text-center">
+                        <p class="text-[8px] md:text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Final
+                            Status</p>
+                        <p class="text-lg md:text-3xl font-black text-green-400" id="mk-final-status">PASS</p>
                     </div>
                 </div>
 
@@ -448,6 +445,29 @@
                         </p>
                     </div>
                 </div>
+            </div>
+        </div>
+
+        <div class="fixed bottom-0 left-0 w-full md:w-auto md:bottom-8 md:left-auto md:right-8 z-50 no-print fade-in">
+            <div
+                class="bg-white p-3 md:p-2 w-full md:w-auto flex flex-row md:flex-col justify-evenly md:justify-start items-center gap-2 md:gap-2 shadow-[0_-5px_15px_rgba(0,0,0,0.1)] md:shadow-2xl border-t md:border border-gray-200 md:rounded-2xl">
+                <button onclick="viewCertificate()"
+                    class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-yellow-50 text-yellow-600 hover:bg-yellow-500 hover:text-white transition flex items-center justify-center text-lg md:text-xl"
+                    title="Get Certificate"><i class="fas fa-certificate"></i></button>
+                <div class="h-8 w-px md:w-auto md:h-px bg-gray-200 mx-1 md:mx-2"></div>
+                <button onclick="shareResult('pdf')"
+                    class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-red-50 text-red-600 hover:bg-red-600 hover:text-white transition flex items-center justify-center text-lg md:text-xl"><i
+                        class="fas fa-file-pdf"></i></button>
+                <button onclick="shareResult('image')"
+                    class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-green-50 text-green-600 hover:bg-green-600 hover:text-white transition flex items-center justify-center text-lg md:text-xl"><i
+                        class="fas fa-image"></i></button>
+                <div class="h-8 w-px md:w-auto md:h-px bg-gray-200 mx-1 md:mx-2"></div>
+                <button onclick="window.print()"
+                    class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white transition flex items-center justify-center text-lg md:text-xl"><i
+                        class="fas fa-print"></i></button>
+                <button onclick="closeMarksheet()"
+                    class="w-10 h-10 md:w-12 md:h-12 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-800 hover:text-white transition flex items-center justify-center text-lg md:text-xl"><i
+                        class="fas fa-times"></i></button>
             </div>
         </div>
     </section>
