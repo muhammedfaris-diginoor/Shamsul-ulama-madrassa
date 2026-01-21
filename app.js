@@ -603,28 +603,58 @@ function showInstTab(tabName) {
         const currentMethod = inst.authMethod || 'dob';
 
         content.innerHTML = `
-         <div class="bg-white p-8 rounded-xl shadow mb-6">
-            <h3 class="font-bold mb-6 text-lg">Institution Profile</h3>
+         <div class="bg-white p-4 md:p-8 rounded-xl shadow mb-6 fade-in">
+            <h3 class="font-bold mb-6 text-lg text-gray-800">Institution Profile</h3>
             ${logo}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4">
-                <div><label class="text-xs font-bold">Name</label><input id="set-name" value="${inst.name}" class="w-full p-3 border rounded"></div>
-                <div><label class="text-xs font-bold">Logo</label><input type="file" id="set-img-file" accept="image/*" class="w-full p-2 border rounded"></div>
-                <div><label class="text-xs font-bold">Email</label><input id="set-email" value="${inst.email}" class="w-full p-3 border rounded"></div>
-                <div><label class="text-xs font-bold">Password</label><input id="set-pass" type="text" value="${inst.pass}" class="w-full p-3 border rounded"></div>
-                <div><label class="text-xs font-bold">Principal Signature</label><input type="file" id="set-sig-file" accept="image/*" class="w-full p-2 border rounded"></div>
-                <div><label class="text-xs font-bold">Certificate Template</label><input type="file" id="set-cert-file" accept="image/*" class="w-full p-2 border rounded"></div>
-                <div class="col-span-2 p-4 bg-blue-50 rounded-lg border border-blue-100">
-                    <label class="text-xs font-bold text-blue-600 uppercase mb-2 block">Student Login Method</label>
-                    <select id="set-auth-method" class="w-full p-3 border rounded bg-white">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Name</label>
+                    <input id="set-name" value="${inst.name}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-100 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Logo</label>
+                    <input type="file" id="set-img-file" accept="image/*" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Email</label>
+                    <input id="set-email" value="${inst.email}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-100 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Password</label>
+                    <input id="set-pass" type="text" value="${inst.pass}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-indigo-100 outline-none transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Principal Signature</label>
+                    <input type="file" id="set-sig-file" accept="image/*" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">Certificate Template</label>
+                    <input type="file" id="set-cert-file" accept="image/*" class="w-full p-2 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+                </div>
+                <div class="col-span-1 md:col-span-2 p-4 bg-indigo-50 rounded-xl border border-indigo-100">
+                    <label class="block text-xs font-bold text-indigo-600 uppercase mb-2">Student Login Method</label>
+                    <select id="set-auth-method" class="w-full p-3 border border-indigo-200 rounded-lg bg-white outline-none focus:ring-2 focus:ring-indigo-200">
                         <option value="dob" ${currentMethod === 'dob' ? 'selected' : ''}>Date of Birth (Default)</option>
                         <option value="password" ${currentMethod === 'password' ? 'selected' : ''}>Password (Default: Adm No)</option>
                     </select>
                 </div>
             </div>
-            <div class="mt-6 flex justify-between items-center"><button id="btn-save-settings" onclick="saveInstSettings()" class="btn-master btn-primary py-3 px-8 rounded-lg">Save Changes</button></div>
-            <div class="mt-12 border-t pt-6"><button onclick="deleteInstitutionAccount()" class="text-red-600 text-sm font-bold hover:underline">Delete Account</button></div>
+            <div class="mt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <button id="btn-save-settings" onclick="saveInstSettings()" class="w-full md:w-auto btn-master btn-primary py-3 px-8 rounded-xl font-bold shadow-lg shadow-indigo-200 transition">Save Changes</button>
+            </div>
+            <div class="mt-8 border-t border-gray-100 pt-6 text-center md:text-left">
+                <button onclick="deleteInstitutionAccount()" class="text-red-500 text-sm font-bold hover:text-red-700 transition flex items-center gap-2 justify-center md:justify-start"><i class="fas fa-trash-alt"></i> Delete Account</button>
+            </div>
          </div>
-         <div class="bg-white p-6 rounded-lg shadow"><h3 class="font-bold mb-2">Student Link</h3><div class="bg-gray-50 p-4 rounded flex justify-between items-center border"><code class="text-sm text-blue-600">${link}</code><button onclick="navigator.clipboard.writeText('${link}');showToast('Copied!')" class="text-gray-600 font-bold ml-4">Copy</button></div></div>`;
+         
+         <div class="bg-white p-6 rounded-xl shadow mb-8">
+            <h3 class="font-bold mb-4 text-gray-800">Student Portal Link</h3>
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                <code class="text-xs md:text-sm text-indigo-600 break-all bg-white p-2 rounded border border-gray-100 w-full md:w-auto">${link}</code>
+                <button onclick="navigator.clipboard.writeText('${link}');showToast('Copied!')" class="w-full md:w-auto text-gray-600 font-bold bg-white border border-gray-200 hover:bg-gray-50 px-4 py-2 rounded-lg shadow-sm transition whitespace-nowrap"><i class="fas fa-copy"></i> Copy Link</button>
+            </div>
+         </div>`;
+
     }
 }
 
