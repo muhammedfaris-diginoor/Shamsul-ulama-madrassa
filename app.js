@@ -622,113 +622,147 @@ function showInstTab(tabName) {
             const initials = s.name.split(' ').map(n => n[0]).join('').substr(0, 2).toUpperCase();
             const colorClass = ['bg-blue-100 text-blue-600', 'bg-purple-100 text-purple-600', 'bg-green-100 text-green-600', 'bg-orange-100 text-orange-600'][Math.floor(Math.random() * 4)];
             return `
-            <div class="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg transition">
-                <div class="w-10 h-10 rounded-full ${colorClass} flex items-center justify-center font-bold text-xs">${initials}</div>
+            <div class="flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition border border-transparent hover:border-gray-100">
+                <div class="w-10 h-10 rounded-full ${colorClass} flex items-center justify-center font-bold text-xs ring-2 ring-white shadow-sm">${initials}</div>
                 <div>
                     <h4 class="text-sm font-bold text-gray-800">${s.name}</h4>
-                    <p class="text-xs text-gray-500">${clsName} • Adm: ${s.admissionNo}</p>
+                    <p class="text-xs text-gray-500 font-medium">${clsName} <span class="mx-1">•</span> Adm: ${s.admissionNo}</p>
                 </div>
             </div>`;
-        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No recent students</div>';
+        }).join('') || '<div class="p-8 text-center text-gray-400 text-sm flex flex-col items-center"><i class="fas fa-users-slash text-2xl mb-2 opacity-50"></i>No recent students</div>';
 
         // 3. Recent Exams HTML
         let recentExamsHTML = myExams.slice(-5).reverse().map(e => {
             const resCount = db.results.filter(r => r.examId === e.id).length;
             return `
-            <div class="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg transition">
-                <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center"><i class="fas fa-file-alt"></i></div>
+            <div class="flex items-center gap-4 p-4 hover:bg-gray-50 rounded-xl transition border border-transparent hover:border-gray-100">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm"><i class="fas fa-file-contract"></i></div>
                 <div>
                     <h4 class="text-sm font-bold text-gray-800">${e.name}</h4>
-                    <p class="text-xs text-gray-500">${resCount} results published</p>
+                    <div class="flex items-center gap-2 mt-0.5">
+                       <span class="text-xs text-gray-500 font-medium">${resCount} results published</span>
+                    </div>
                 </div>
             </div>`;
-        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No recent exams</div>';
+        }).join('') || '<div class="p-8 text-center text-gray-400 text-sm flex flex-col items-center"><i class="fas fa-file-excel text-2xl mb-2 opacity-50"></i>No recent exams</div>';
 
         // 4. Class Distribution HTML
         let classDistHTML = myClasses.map(c => {
             const count = myStudents.filter(s => s.classId === c.id).length;
             const percentage = myStudents.length ? (count / myStudents.length) * 100 : 0;
             return `
-            <div class="mb-3">
-                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1"><span>${c.name}</span><span>${count}</span></div>
-                <div class="w-full bg-gray-100 rounded-full h-2">
-                    <div class="bg-indigo-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+            <div class="mb-4">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1.5">
+                    <span>${c.name}</span>
+                    <span class="bg-gray-100 px-2 py-0.5 rounded text-gray-500">${count}</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-500 to-indigo-500 h-2.5 rounded-full" style="width: ${percentage}%"></div>
                 </div>
             </div>`;
-        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No classes yet</div>';
+        }).join('') || '<div class="p-8 text-center text-gray-400 text-sm flex flex-col items-center"><i class="fas fa-chalkboard text-2xl mb-2 opacity-50"></i>No classes added</div>';
 
         // --- DASHBOARD TEMPLATE ---
         content.innerHTML = `
         <div class="fade-in space-y-8">
             <!-- 1. Welcome Banner -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 md:p-10 text-white shadow-xl relative overflow-hidden">
-                <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full transform translate-x-1/2 -translate-y-1/2"></div>
-                <div class="absolute bottom-0 right-20 w-32 h-32 bg-white opacity-10 rounded-full transform translate-y-1/2"></div>
+            <div class="bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 rounded-2xl p-8 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <!-- Background Decoration -->
+                <div class="absolute inset-0 pattern-grid opacity-10"></div>
+                <div class="absolute top-0 right-0 w-80 h-80 bg-white mix-blend-overlay opacity-10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+                
                 <div class="relative z-10">
-                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 text-2xl"><i class="fas fa-hand-sparkles"></i></div>
-                    <h2 class="text-3xl font-black mb-2">Welcome back!</h2>
-                    <p class="text-blue-100 font-medium text-lg opacity-90">${currentUser.name}</p>
-                    <p class="text-xs bg-white/20 inline-block px-3 py-1 rounded-full mt-4 backdrop-blur-md border border-white/10">Manage your institution's exams and results seamlessly.</p>
+                    <div class="flex items-center gap-4 mb-2">
+                        <div class="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/20">
+                            <i class="fas fa-school"></i>
+                        </div>
+                        <div>
+                             <h2 class="text-3xl font-black tracking-tight">Welcome back!</h2>
+                             <p class="text-indigo-100 font-medium text-lg opacity-90">${currentUser.name}</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-indigo-200 mt-2 max-w-xl leading-relaxed opacity-80">Manage your institution's classes, students, exams, and publish results all in one place. Use the sidebar to navigate between sections.</p>
+                </div>
+                
+                <div class="relative z-10 hidden lg:block">
+                     <button onclick="document.getElementById('file-upload-logo').click()" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 px-6 py-3 rounded-xl font-bold transition backdrop-blur-md flex items-center gap-2">
+                        <i class="fas fa-camera"></i> Update Logo
+                    </button>
+                    <input type="file" id="file-upload-logo" class="hidden" accept="image/*" onchange="/* Logic to upload logo would go here */ showToast('Logo upload coming soon!', 'info')">
                 </div>
             </div>
 
             <!-- 2. Stats Grid -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 ${stats.map(s => `
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer" onclick="showInstTab('${s.link}')">
-                    <div class="flex justify-between items-start mb-3">
-                        <div class="${s.bg} ${s.color} w-10 h-10 rounded-lg flex items-center justify-center"><i class="fas ${s.icon}"></i></div>
-                        <span class="text-xs font-bold text-gray-400 hover:text-indigo-600 transition">View All</span>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group" onclick="showInstTab('${s.link}')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="${s.bg} ${s.color} w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-sm group-hover:scale-110 transition"><i class="fas ${s.icon}"></i></div>
+                        <span class="text-xs font-bold text-gray-300 group-hover:text-indigo-600 transition flex items-center gap-1">View All <i class="fas fa-chevron-right text-[10px]"></i></span>
                     </div>
-                    <h3 class="text-2xl font-black text-gray-800">${s.count}</h3>
-                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wide mt-1">${s.label}</p>
+                    <div>
+                        <h3 class="text-3xl font-black text-gray-800 tracking-tight">${s.count}</h3>
+                        <p class="text-xs text-gray-500 font-bold uppercase tracking-wider mt-1">${s.label}</p>
+                    </div>
                 </div>`).join('')}
             </div>
 
-            <!-- 3. Quick Actions -->
+            <!-- 3. Quick Actions Header -->
+             <div class="flex items-center gap-2 mb-2 px-1">
+                <i class="fas fa-bolt text-yellow-500"></i>
+                <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider">Quick Actions</h3>
+            </div>
+            
+            <!-- Quick Actions Grid -->
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <button onclick="showInstTab('classes')" class="p-4 rounded-xl bg-blue-50 text-blue-700 font-bold flex items-center justify-center gap-3 hover:bg-blue-100 transition border border-blue-100 group">
-                    <div class="w-8 h-8 bg-blue-200 text-blue-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-plus"></i></div> Add Class
+                <button onclick="showInstTab('classes')" class="p-5 rounded-2xl bg-blue-50/50 text-blue-700 font-bold flex flex-col items-center justify-center gap-3 hover:bg-blue-50 transition border border-blue-100 group shadow-sm hover:shadow-md">
+                    <div class="w-10 h-10 bg-blue-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-blue-200 group-hover:scale-110 transition"><i class="fas fa-plus"></i></div> 
+                    <span class="text-sm">Add Class</span>
                 </button>
-                <button onclick="showInstTab('students')" class="p-4 rounded-xl bg-purple-50 text-purple-700 font-bold flex items-center justify-center gap-3 hover:bg-purple-100 transition border border-purple-100 group">
-                    <div class="w-8 h-8 bg-purple-200 text-purple-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-user-plus"></i></div> Add Student
+                <button onclick="showInstTab('students')" class="p-5 rounded-2xl bg-purple-50/50 text-purple-700 font-bold flex flex-col items-center justify-center gap-3 hover:bg-purple-50 transition border border-purple-100 group shadow-sm hover:shadow-md">
+                    <div class="w-10 h-10 bg-purple-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-purple-200 group-hover:scale-110 transition"><i class="fas fa-user-plus"></i></div> 
+                     <span class="text-sm">Add Student</span>
                 </button>
-                <button onclick="showInstTab('exams')" class="p-4 rounded-xl bg-green-50 text-green-700 font-bold flex items-center justify-center gap-3 hover:bg-green-100 transition border border-green-100 group">
-                    <div class="w-8 h-8 bg-green-200 text-green-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-edit"></i></div> Create Exam
+                <button onclick="showInstTab('exams')" class="p-5 rounded-2xl bg-green-50/50 text-green-700 font-bold flex flex-col items-center justify-center gap-3 hover:bg-green-50 transition border border-green-100 group shadow-sm hover:shadow-md">
+                    <div class="w-10 h-10 bg-green-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-green-200 group-hover:scale-110 transition"><i class="fas fa-trash-alt"></i></div> 
+                     <span class="text-sm">Create Exam</span>
                 </button>
-                <button onclick="showInstTab('publish')" class="p-4 rounded-xl bg-orange-50 text-orange-700 font-bold flex items-center justify-center gap-3 hover:bg-orange-100 transition border border-orange-100 group">
-                    <div class="w-8 h-8 bg-orange-200 text-orange-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-paper-plane"></i></div> Publish Result
+                <button onclick="showInstTab('publish')" class="p-5 rounded-2xl bg-orange-50/50 text-orange-700 font-bold flex flex-col items-center justify-center gap-3 hover:bg-orange-50 transition border border-orange-100 group shadow-sm hover:shadow-md">
+                    <div class="w-10 h-10 bg-orange-500 text-white rounded-full flex items-center justify-center shadow-lg shadow-orange-200 group-hover:scale-110 transition"><i class="fas fa-paper-plane"></i></div> 
+                     <span class="text-sm">Publish Result</span>
                 </button>
             </div>
 
             <!-- 4. Data Sections -->
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <!-- Recent Students -->
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <div class="flex justify-between items-center mb-4">
+                <div class="bg-white p-0 rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                    <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-white">
                         <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-users text-purple-500"></i> Recent Students</h3>
-                        <button onclick="showInstTab('students')" class="text-xs font-bold text-indigo-600 hover:underline">View All</button>
+                        <button onclick="showInstTab('students')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition">View All</button>
                     </div>
-                    <div class="space-y-2">
+                    <div class="p-4 space-y-1 bg-white flex-1">
                         ${recentStudentsHTML}
                     </div>
                 </div>
 
                 <!-- Recent Exams -->
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-clipboard-list text-green-500"></i> Recent Exams</h3>
-                         <button onclick="showInstTab('exams')" class="text-xs font-bold text-indigo-600 hover:underline">View All</button>
+                <div class="bg-white p-0 rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                     <div class="p-6 border-b border-gray-50 flex justify-between items-center bg-white">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-clipboard-check text-emerald-500"></i> Recent Exams</h3>
+                         <button onclick="showInstTab('exams')" class="text-xs font-bold text-indigo-600 hover:text-indigo-800 transition">View All</button>
                     </div>
-                    <div class="space-y-2">
+                    <div class="p-4 space-y-1 bg-white flex-1">
                          ${recentExamsHTML}
                     </div>
                 </div>
 
                 <!-- Class Distribution -->
                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                     <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-pie text-blue-500"></i> Students by Class</h3>
-                     <div class="space-y-4">
+                     <div class="flex justify-between items-center mb-6">
+                         <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-chart-pie text-blue-500"></i> Students by Class</h3>
+                     </div>
+                     <div class="space-y-5">
                         ${classDistHTML}
                      </div>
                 </div>
