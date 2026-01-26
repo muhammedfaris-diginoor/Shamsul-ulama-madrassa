@@ -1,14 +1,13 @@
 // --- GLOBAL CONFIGURATION ---
 const firebaseConfig = {
-    apiKey: "AIzaSyCeW2AWVvTa2LTwvoXH0fx4lmfWb-_83zE",
-    authDomain: "normalbox-f21b1.firebaseapp.com",
-    // 👇 THIS LINE WAS MISSING!
-    databaseURL: "https://normalbox-f21b1-default-rtdb.firebaseio.com",
-    projectId: "normalbox-f21b1",
-    storageBucket: "normalbox-f21b1.firebasestorage.app",
-    messagingSenderId: "1021299597254",
-    appId: "1:1021299597254:web:0eab183e11c963f1e9dcc7",
-    measurementId: "G-1WPYZ1WDND"
+    apiKey: "AIzaSyCiVve7XlkzaXCnCu9kwiVjmC5nWcvho4Q",
+    authDomain: "exam-results-18338.firebaseapp.com",
+    databaseURL: "https://exam-results-18338-default-rtdb.firebaseio.com",
+    projectId: "exam-results-18338",
+    storageBucket: "exam-results-18338.firebasestorage.app",
+    messagingSenderId: "118756670253",
+    appId: "1:118756670253:web:924468d84f2f18cbca31a4",
+    measurementId: "G-WY7QZD3YD8"
 };
 
 // INITIALIZE FIREBASE
@@ -96,7 +95,11 @@ function getDB() {
 
 function saveDB(data) {
     try {
+        if (dbCloud) {
+            dbCloud.ref('/').set(data).catch(err => console.error("Cloud Save Error:", err));
+        }
         localStorage.setItem(DB_KEY, JSON.stringify(data));
+
     } catch (e) {
         showToast("Storage Full! Image too large.", "error");
         console.error("Save DB Error:", e);
@@ -173,6 +176,35 @@ function restoreSession() {
 const isOwnerPage = window.location.pathname.includes('owner.html'); // Should be irrelevant but keeping for safety
 
 window.onload = () => {
+    // --- SYNC ON LOAD ---
+    if (dbCloud) {
+        // Show generic loading
+        const btn = document.createElement('div');
+        btn.id = 'init-loader';
+        btn.innerHTML = `<div class="fixed inset-0 bg-white z-[100] flex items-center justify-center"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div></div>`;
+        document.body.appendChild(btn);
+
+        dbCloud.ref('/').once('value').then(snapshot => {
+            const val = snapshot.val();
+            if (val) {
+                // Merge or Overwrite? For this simple app, we can overwrite local if cloud exists
+                // Or better: Use cloud data as truth
+                localStorage.setItem(DB_KEY, JSON.stringify(val));
+                console.log("Synced from cloud");
+            }
+            initializeAppState();
+            if (document.getElementById('init-loader')) document.getElementById('init-loader').remove();
+        }).catch(err => {
+            console.error("Cloud Fetch Error:", err);
+            initializeAppState(); // Fallback to local
+            if (document.getElementById('init-loader')) document.getElementById('init-loader').remove();
+        });
+    } else {
+        initializeAppState();
+    }
+};
+
+function initializeAppState() {
     const db = getDB();
 
     // Auto-init DB to ensure default inst exists

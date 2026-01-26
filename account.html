@@ -473,8 +473,9 @@
     </section>
 
     <section id="view-certificate"
-        class="hidden min-h-screen bg-gray-900/95 p-4 fade-in flex justify-center items-center overflow-y-auto fixed inset-0 z-[60] backdrop-blur-md">
-        <div class="relative w-full max-w-[297mm] bg-white shadow-2xl rounded-lg overflow-hidden p-2 landscape-mode">
+        class="hidden min-h-screen bg-gray-900/95 p-2 md:p-4 fade-in flex justify-center items-center overflow-y-auto fixed inset-0 z-[60] backdrop-blur-md">
+        <div
+            class="relative w-full max-w-[297mm] bg-white shadow-2xl rounded-lg overflow-hidden p-1 md:p-2 landscape-mode">
 
             <div class="absolute top-4 right-4 z-50 flex gap-2 no-print">
                 <button onclick="downloadCertPDF()"
@@ -488,7 +489,7 @@
             <div id="cert-printable" class="h-full relative bg-[#fffdf5] overflow-hidden flex flex-col justify-center">
 
                 <div id="cert-default-layer"
-                    class="absolute inset-0 pointer-events-none z-0 border-8 border-double border-yellow-600 m-4">
+                    class="absolute inset-0 pointer-events-none z-0 border-8 border-double border-yellow-600 m-1 md:m-4">
                     <div class="absolute top-2 left-2 text-4xl text-yellow-600"><i class="fas fa-certificate"></i></div>
                     <div class="absolute top-2 right-2 text-4xl text-yellow-600"><i class="fas fa-certificate"></i>
                     </div>
@@ -501,47 +502,51 @@
                     </div>
                 </div>
 
-                <div class="relative z-10 text-center px-20 py-12 h-full flex flex-col justify-between">
+                <div class="relative z-10 text-center px-8 py-8 md:px-20 md:py-12 h-full flex flex-col justify-between">
 
                     <div class="mt-4">
                         <h2
-                            class="text-5xl font-serif font-bold text-gray-900 mb-2 uppercase tracking-widest text-yellow-700 drop-shadow-sm">
+                            class="text-3xl md:text-5xl font-serif font-bold text-gray-900 mb-1 md:mb-2 uppercase tracking-widest text-yellow-700 drop-shadow-sm">
                             Certificate</h2>
-                        <p class="text-xl text-gray-500 font-serif italic">of Achievement</p>
+                        <p class="text-base md:text-xl text-gray-500 font-serif italic">of Achievement</p>
                     </div>
 
                     <div class="my-auto">
-                        <p class="text-gray-500 text-lg mb-6 font-medium">This is to certify that</p>
-                        <h1 class="text-6xl font-black text-blue-900 font-serif mb-6 capitalize tracking-wide"
+                        <p class="text-gray-500 text-sm md:text-lg mb-2 md:mb-6 font-medium">This is to certify that</p>
+                        <h1 class="text-2xl md:text-6xl font-black text-blue-900 font-serif mb-3 md:mb-6 capitalize tracking-wide"
                             id="cert-name">Student Name</h1>
-                        <p class="text-gray-600 text-xl leading-relaxed max-w-4xl mx-auto font-light">
+                        <p class="text-gray-600 text-[10px] md:text-xl leading-relaxed max-w-4xl mx-auto font-light">
                             has successfully completed the <strong id="cert-exam" class="text-gray-900 font-bold">Final
                                 Exam</strong> for <strong id="cert-class" class="text-gray-900 font-bold">Class
-                                X</strong> <br>
-                            at <strong id="cert-inst" class="text-gray-900 font-bold">Institution Name</strong> <br>
+                                X</strong> <br class="hidden md:block">
+                            at <strong id="cert-inst" class="text-gray-900 font-bold">Institution Name</strong> <br
+                                class="hidden md:block">
                             demonstrating excellence with a score of <strong id="cert-percent"
                                 class="text-blue-600">0%</strong> (<span id="cert-grade">A</span>)
                         </p>
                     </div>
 
-                    <div class="flex justify-between items-end px-10 mb-4">
+                    <div class="flex justify-between items-end px-0 md:px-10 mb-2 md:mb-4">
                         <div class="text-center">
-                            <p class="text-lg font-bold text-gray-800 mb-1" id="cert-date">--</p>
-                            <div class="h-0.5 w-40 bg-gray-400 mb-2 mx-auto"></div>
-                            <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Date Issued</p>
+                            <p class="text-[10px] md:text-lg font-bold text-gray-800 mb-0.5 md:mb-1" id="cert-date">--
+                            </p>
+                            <div class="h-0.5 w-16 md:w-40 bg-gray-400 mb-1 md:mb-2 mx-auto"></div>
+                            <p class="text-[6px] md:text-[10px] text-gray-500 uppercase tracking-widest font-bold">Date
+                                Issued</p>
                         </div>
 
                         <div
-                            class="w-24 h-24 bg-yellow-600 text-white rounded-full flex items-center justify-center text-4xl shadow-xl shadow-yellow-200 border-4 border-white">
+                            class="w-10 h-10 md:w-24 md:h-24 bg-yellow-600 text-white rounded-full flex items-center justify-center text-lg md:text-4xl shadow-xl shadow-yellow-200 border-2 md:border-4 border-white">
                             <i class="fas fa-trophy"></i>
                         </div>
 
                         <div class="text-center relative">
                             <div id="cert-sig-container"
-                                class="h-16 w-48 mb-1 flex items-end justify-center overflow-hidden">
+                                class="h-8 w-16 md:h-16 md:w-48 mb-0.5 md:mb-1 flex items-end justify-center overflow-hidden">
                             </div>
-                            <div class="h-0.5 w-48 bg-gray-400 mb-2 mx-auto"></div>
-                            <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Principal Signature
+                            <div class="h-0.5 w-16 md:w-48 bg-gray-400 mb-1 md:mb-2 mx-auto"></div>
+                            <p class="text-[6px] md:text-[10px] text-gray-500 uppercase tracking-widest font-bold">
+                                Principal Signature
                             </p>
                         </div>
                     </div>
