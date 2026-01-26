@@ -176,31 +176,28 @@ function restoreSession() {
 const isOwnerPage = window.location.pathname.includes('owner.html'); // Should be irrelevant but keeping for safety
 
 window.onload = () => {
-    // --- SYNC ON LOAD ---
-    if (dbCloud) {
-        // Show generic loading
-        const btn = document.createElement('div');
-        btn.id = 'init-loader';
-        btn.innerHTML = `<div class="fixed inset-0 bg-white z-[100] flex items-center justify-center"><div class="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div></div>`;
-        document.body.appendChild(btn);
+    // 1. FAST INIT: Load immediately from LocalStorage
+    initializeAppState();
 
+    // 2. BACKGROUND SYNC: Fetch new data without blocking UI
+    if (dbCloud) {
+        console.log("Starting background sync...");
         dbCloud.ref('/').once('value').then(snapshot => {
             const val = snapshot.val();
             if (val) {
-                // Merge or Overwrite? For this simple app, we can overwrite local if cloud exists
-                // Or better: Use cloud data as truth
+                // Check if cloud data is different/newer?
+                // For simplicity in this v1 app: Just save to local.
                 localStorage.setItem(DB_KEY, JSON.stringify(val));
-                console.log("Synced from cloud");
+                console.log("Background sync complete. Data updated.");
+
+                // Optional: Notify user or auto-refresh views if needed
+                // For now, silent update is better UX than blocking loading.
+                // If critical data changes, we could trigger a UI refresh here.
             }
-            initializeAppState();
-            if (document.getElementById('init-loader')) document.getElementById('init-loader').remove();
         }).catch(err => {
-            console.error("Cloud Fetch Error:", err);
-            initializeAppState(); // Fallback to local
-            if (document.getElementById('init-loader')) document.getElementById('init-loader').remove();
+            console.error("Background Sync Error:", err);
+            // No action needed, user is already using local data
         });
-    } else {
-        initializeAppState();
     }
 };
 
@@ -606,28 +603,447 @@ function showInstTab(tabName) {
     closeSidebar('inst-sidebar', 'inst-overlay'); // Auto close on mobile
 
     if (tabName === 'home') {
-        const cCount = db.classes.filter(c => c.institutionId === currentUser.id).length;
-        const sCount = db.students.filter(s => s.institutionId === currentUser.id).length;
-        const eCount = db.exams.filter(e => e.institutionId === currentUser.id).length;
-        content.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8 fade-in"><div class="bg-gradient-to-br from-blue-500 to-blue-600 text-white p-6 rounded-xl shadow-lg"><div class="text-5xl font-bold mb-1">${cCount}</div><div class="text-blue-100 text-sm font-medium uppercase">Classes</div></div><div class="bg-gradient-to-br from-purple-500 to-purple-600 text-white p-6 rounded-xl shadow-lg"><div class="text-5xl font-bold mb-1">${sCount}</div><div class="text-purple-100 text-sm font-medium uppercase">Students</div></div><div class="bg-gradient-to-br from-green-500 to-green-600 text-white p-6 rounded-xl shadow-lg"><div class="text-5xl font-bold mb-1">${eCount}</div><div class="text-green-100 text-sm font-medium uppercase">Exams</div></div></div><div class="bg-white p-8 rounded-xl shadow-sm border border-gray-100 text-center fade-in"><h3 class="text-xl text-gray-800 font-bold mb-2">Welcome back, ${currentUser.name}</h3><p class="text-gray-500 text-sm">Use the sidebar to manage your institution.</p></div>`;
+        const myClasses = db.classes.filter(c => c.institutionId === currentUser.id);
+        const myStudents = db.students.filter(s => s.institutionId === currentUser.id);
+        const myExams = db.exams.filter(e => e.institutionId === currentUser.id);
+        const myResults = db.results.filter(r => myExams.find(e => e.id === r.examId));
+
+        // 1. Stats Data
+        const stats = [
+            { label: 'Total Classes', count: myClasses.length, icon: 'fa-chalkboard', color: 'text-blue-600', bg: 'bg-blue-50', link: 'classes' },
+            { label: 'Total Students', count: myStudents.length, icon: 'fa-user-graduate', color: 'text-purple-600', bg: 'bg-purple-50', link: 'students' },
+            { label: 'Total Exams', count: myExams.length, icon: 'fa-file-alt', color: 'text-green-600', bg: 'bg-green-50', link: 'exams' },
+            { label: 'Published Results', count: myResults.length, icon: 'fa-chart-line', color: 'text-orange-600', bg: 'bg-orange-50', link: 'publish' }
+        ];
+
+        // 2. Recent Students HTML
+        let recentStudentsHTML = myStudents.slice(-5).reverse().map(s => {
+            const clsName = myClasses.find(c => c.id === s.classId)?.name || 'Unknown';
+            const initials = s.name.split(' ').map(n => n[0]).join('').substr(0, 2).toUpperCase();
+            const colorClass = ['bg-blue-100 text-blue-600', 'bg-purple-100 text-purple-600', 'bg-green-100 text-green-600', 'bg-orange-100 text-orange-600'][Math.floor(Math.random() * 4)];
+            return `
+            <div class="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg transition">
+                <div class="w-10 h-10 rounded-full ${colorClass} flex items-center justify-center font-bold text-xs">${initials}</div>
+                <div>
+                    <h4 class="text-sm font-bold text-gray-800">${s.name}</h4>
+                    <p class="text-xs text-gray-500">${clsName} • Adm: ${s.admissionNo}</p>
+                </div>
+            </div>`;
+        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No recent students</div>';
+
+        // 3. Recent Exams HTML
+        let recentExamsHTML = myExams.slice(-5).reverse().map(e => {
+            const resCount = db.results.filter(r => r.examId === e.id).length;
+            return `
+            <div class="flex items-center gap-3 p-3 hover:bg-gray-50 rounded-lg transition">
+                <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center"><i class="fas fa-file-alt"></i></div>
+                <div>
+                    <h4 class="text-sm font-bold text-gray-800">${e.name}</h4>
+                    <p class="text-xs text-gray-500">${resCount} results published</p>
+                </div>
+            </div>`;
+        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No recent exams</div>';
+
+        // 4. Class Distribution HTML
+        let classDistHTML = myClasses.map(c => {
+            const count = myStudents.filter(s => s.classId === c.id).length;
+            const percentage = myStudents.length ? (count / myStudents.length) * 100 : 0;
+            return `
+            <div class="mb-3">
+                <div class="flex justify-between text-xs font-bold text-gray-600 mb-1"><span>${c.name}</span><span>${count}</span></div>
+                <div class="w-full bg-gray-100 rounded-full h-2">
+                    <div class="bg-indigo-500 h-2 rounded-full" style="width: ${percentage}%"></div>
+                </div>
+            </div>`;
+        }).join('') || '<div class="p-4 text-center text-gray-400 text-sm">No classes yet</div>';
+
+        // --- DASHBOARD TEMPLATE ---
+        content.innerHTML = `
+        <div class="fade-in space-y-8">
+            <!-- 1. Welcome Banner -->
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-6 md:p-10 text-white shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-white opacity-10 rounded-full transform translate-x-1/2 -translate-y-1/2"></div>
+                <div class="absolute bottom-0 right-20 w-32 h-32 bg-white opacity-10 rounded-full transform translate-y-1/2"></div>
+                <div class="relative z-10">
+                    <div class="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center mb-4 text-2xl"><i class="fas fa-hand-sparkles"></i></div>
+                    <h2 class="text-3xl font-black mb-2">Welcome back!</h2>
+                    <p class="text-blue-100 font-medium text-lg opacity-90">${currentUser.name}</p>
+                    <p class="text-xs bg-white/20 inline-block px-3 py-1 rounded-full mt-4 backdrop-blur-md border border-white/10">Manage your institution's exams and results seamlessly.</p>
+                </div>
+            </div>
+
+            <!-- 2. Stats Grid -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                ${stats.map(s => `
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition cursor-pointer" onclick="showInstTab('${s.link}')">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="${s.bg} ${s.color} w-10 h-10 rounded-lg flex items-center justify-center"><i class="fas ${s.icon}"></i></div>
+                        <span class="text-xs font-bold text-gray-400 hover:text-indigo-600 transition">View All</span>
+                    </div>
+                    <h3 class="text-2xl font-black text-gray-800">${s.count}</h3>
+                    <p class="text-xs text-gray-500 font-bold uppercase tracking-wide mt-1">${s.label}</p>
+                </div>`).join('')}
+            </div>
+
+            <!-- 3. Quick Actions -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <button onclick="showInstTab('classes')" class="p-4 rounded-xl bg-blue-50 text-blue-700 font-bold flex items-center justify-center gap-3 hover:bg-blue-100 transition border border-blue-100 group">
+                    <div class="w-8 h-8 bg-blue-200 text-blue-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-plus"></i></div> Add Class
+                </button>
+                <button onclick="showInstTab('students')" class="p-4 rounded-xl bg-purple-50 text-purple-700 font-bold flex items-center justify-center gap-3 hover:bg-purple-100 transition border border-purple-100 group">
+                    <div class="w-8 h-8 bg-purple-200 text-purple-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-user-plus"></i></div> Add Student
+                </button>
+                <button onclick="showInstTab('exams')" class="p-4 rounded-xl bg-green-50 text-green-700 font-bold flex items-center justify-center gap-3 hover:bg-green-100 transition border border-green-100 group">
+                    <div class="w-8 h-8 bg-green-200 text-green-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-edit"></i></div> Create Exam
+                </button>
+                <button onclick="showInstTab('publish')" class="p-4 rounded-xl bg-orange-50 text-orange-700 font-bold flex items-center justify-center gap-3 hover:bg-orange-100 transition border border-orange-100 group">
+                    <div class="w-8 h-8 bg-orange-200 text-orange-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-paper-plane"></i></div> Publish Result
+                </button>
+            </div>
+
+            <!-- 4. Data Sections -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Recent Students -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-users text-purple-500"></i> Recent Students</h3>
+                        <button onclick="showInstTab('students')" class="text-xs font-bold text-indigo-600 hover:underline">View All</button>
+                    </div>
+                    <div class="space-y-2">
+                        ${recentStudentsHTML}
+                    </div>
+                </div>
+
+                <!-- Recent Exams -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-clipboard-list text-green-500"></i> Recent Exams</h3>
+                         <button onclick="showInstTab('exams')" class="text-xs font-bold text-indigo-600 hover:underline">View All</button>
+                    </div>
+                    <div class="space-y-2">
+                         ${recentExamsHTML}
+                    </div>
+                </div>
+
+                <!-- Class Distribution -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                     <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-chart-pie text-blue-500"></i> Students by Class</h3>
+                     <div class="space-y-4">
+                        ${classDistHTML}
+                     </div>
+                </div>
+            </div>
+        </div>`;
     } else if (tabName === 'classes') {
-        let html = `<div class="bg-white p-6 rounded-lg shadow mb-6 border-t-4 border-blue-500"><h3 class="font-bold mb-4">Create Class</h3><div class="flex gap-2"><input id="new-class-name" placeholder="Class Name" class="border p-2 rounded flex-1 outline-none"><input id="new-class-att" type="number" placeholder="Days" class="border p-2 rounded w-24 outline-none"><button onclick="addClass()" class="bg-blue-600 text-white px-4 rounded">Add</button></div></div><div class="bg-white p-6 rounded-lg shadow"><ul class="divide-y">`;
-        db.classes.filter(c => c.institutionId === currentUser.id).forEach(c => { html += `<li class="py-3 flex justify-between items-center"><span>${c.name} <small class="text-gray-500">(${c.totalAttendance} days)</small></span><div><button onclick="manageSubjects('${c.id}')" class="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded mr-2">Subjects</button><button onclick="openEditModal('class', '${c.id}')" class="text-gray-400 hover:text-yellow-500 px-2"><i class="fas fa-pen"></i></button><button onclick="deleteItem('class', '${c.id}')" class="text-gray-400 hover:text-red-500 px-2"><i class="fas fa-trash"></i></button></div></li>`; });
-        content.innerHTML = html + '</ul></div>';
+        let html = `
+        <div class="fade-in max-w-5xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-gray-800">Class Management</h2>
+                    <p class="text-gray-500 mt-1">Create and manage classes and attendance days.</p>
+                </div>
+                <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-100 flex gap-2 w-full md:w-auto">
+                    <input id="new-class-name" placeholder="Class Name (e.g. Class 5)" class="border-none bg-transparent px-3 py-2 outline-none text-sm font-bold text-gray-700 w-full md:w-48">
+                    <input id="new-class-att" type="number" placeholder="Days" class="border-l border-gray-200 bg-transparent px-3 py-2 outline-none text-sm font-bold text-gray-700 w-20">
+                    <button onclick="addClass()" class="bg-blue-600 text-white w-10 h-10 rounded-lg hover:bg-blue-700 transition shadow-md flex items-center justify-center"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+
+             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        `;
+
+        const classes = db.classes.filter(c => c.institutionId === currentUser.id).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+        if (classes.length === 0) {
+            html += `<div class="col-span-full py-12 text-center text-gray-400 bg-white rounded-2xl border border-dashed border-gray-200"><i class="fas fa-chalkboard text-4xl mb-3 opacity-20"></i><p>No classes added yet.</p></div>`;
+        } else {
+            classes.forEach(c => {
+                const sCount = db.students.filter(s => s.classId === c.id).length;
+                html += `
+                 <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition group relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition"><i class="fas fa-chalkboard text-6xl text-blue-600"></i></div>
+                    <div class="relative z-10">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl font-bold shadow-sm">${c.name.match(/\d+/) || c.name[0]}</div>
+                            <div class="flex gap-1">
+                                <button onclick="openEditModal('class', '${c.id}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:bg-yellow-50 hover:text-yellow-600 transition flex items-center justify-center"><i class="fas fa-pen text-xs"></i></button>
+                                <button onclick="deleteItem('class', '${c.id}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center"><i class="fas fa-trash text-xs"></i></button>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-800 mb-1">${c.name}</h3>
+                        <div class="flex items-center gap-4 text-xs font-bold text-gray-400 uppercase tracking-wide mb-6">
+                            <span><i class="fas fa-user-graduate"></i> ${sCount} Students</span>
+                            <span><i class="fas fa-calendar-check"></i> ${c.totalAttendance} Days</span>
+                        </div>
+                        <button onclick="manageSubjects('${c.id}')" class="w-full py-2.5 rounded-xl bg-gray-50 text-gray-600 font-bold text-sm hover:bg-blue-600 hover:text-white transition flex items-center justify-center gap-2">
+                             Manage Subjects <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                 </div>`;
+            });
+        }
+        content.innerHTML = html + '</div></div>';
+
     } else if (tabName === 'students') {
-        const myClasses = db.classes.filter(c => c.institutionId === currentUser.id).sort((a, b) => a.name.localeCompare(b.name));
-        let classOptions = myClasses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        const myClasses = db.classes.filter(c => c.institutionId === currentUser.id).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        const myStudents = db.students.filter(s => s.institutionId === currentUser.id);
+        let classOptions = `<option value="">Select Class</option>` + myClasses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
         let filterOptions = `<option value="">All Classes</option>` + myClasses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-        let html = `<div class="grid md:grid-cols-2 gap-6 mb-6"><div class="bg-white p-6 rounded-lg shadow border-t-4 border-blue-500"><h3 class="font-bold mb-4">Add Student</h3><div class="grid grid-cols-1 gap-3 mb-3"><input id="st-name" placeholder="Name" class="border p-2 rounded outline-none"><input id="st-adm" placeholder="Adm No" class="border p-2 rounded outline-none"><input id="st-father" placeholder="Father's Name" class="border p-2 rounded outline-none"><input id="st-dob" type="date" class="border p-2 rounded outline-none"><select id="st-class" class="border p-2 rounded bg-white outline-none">${classOptions}</select><input id="st-mobile" placeholder="Mobile" class="border p-2 rounded outline-none"></div><button onclick="addStudent()" id="btn-add-st" class="w-full btn-master btn-primary py-2 rounded">Add</button></div><div class="bg-white p-6 rounded-lg shadow border-t-4 border-green-500"><h3 class="font-bold mb-4">Bulk Import</h3><p class="text-xs text-gray-500 mb-3">Upload Excel/CSV (Cols: Name, Adm, DOB, Mobile)</p><div class="mb-3"><select id="bulk-st-class" class="w-full border p-2 rounded bg-white outline-none mb-2"><option value="">Select Class for Import</option>${classOptions}</select><input type="file" id="bulk-st-file" accept=".xlsx, .xls, .csv" class="w-full border p-2 rounded text-sm"></div><button onclick="processBulkStudentUpload()" class="w-full bg-green-600 text-white py-2 rounded hover:bg-green-700">Import</button></div></div><div class="bg-white p-6 rounded-lg shadow"><div class="flex justify-between items-center mb-4"><h3 class="font-bold">Student List</h3><div class="flex gap-2"><button onclick="deleteSelectedStudents()" class="bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white px-3 py-1 rounded text-xs font-bold transition"><i class="fas fa-trash"></i> Delete Selected</button><select id="filter-class" onchange="filterStudents()" class="border p-2 rounded text-sm bg-white outline-none">${filterOptions}</select><button onclick="downloadStudents('pdf')" class="bg-red-500 text-white px-3 py-1 rounded text-xs">PDF</button><button onclick="downloadStudents('excel')" class="bg-green-600 text-white px-3 py-1 rounded text-xs">Excel</button></div></div><input type="text" id="search-student" onkeyup="filterTable('search-student', 'table-students')" placeholder="Search..." class="border p-2 rounded text-sm w-full mb-2 outline-none"><div class="overflow-x-auto"><table id="table-students" class="w-full text-sm text-left border-collapse table-striped"><thead class="bg-gray-50 text-gray-600"><tr><th class="p-3 border-b w-10 text-center"><input type="checkbox" id="select-all-students" onclick="toggleSelectAll()" class="w-4 h-4 accent-blue-600 rounded cursor-pointer"></th><th class="p-3 border-b">Adm</th><th class="p-3 border-b">Photo</th><th class="p-3 border-b">Name</th><th class="p-3 border-b">Class</th><th class="p-3 border-b text-right">Actions</th></tr></thead><tbody id="student-tbody"></tbody></table></div></div>`;
-        content.innerHTML = html; filterStudents();
+
+        let html = `
+        <div class="fade-in max-w-7xl mx-auto space-y-6">
+            <!-- 1. Banner -->
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-8 text-white shadow-xl flex items-center justify-between relative overflow-hidden">
+                <div class="absolute inset-0 bg-white/5 opacity-50 pattern-grid"></div>
+                <div class="relative z-10 flex items-center gap-6">
+                    <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl backdrop-blur-sm shadow-inner"><i class="fas fa-user-graduate"></i></div>
+                    <div>
+                        <h2 class="text-3xl font-black mb-1">Students</h2>
+                        <p class="text-purple-100 font-medium">Manage student records and information</p>
+                    </div>
+                </div>
+                <div class="relative z-10 hidden md:flex gap-4">
+                     <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 text-center min-w-[100px] border border-white/10">
+                        <div class="text-2xl font-bold">${myStudents.length}</div>
+                        <div class="text-xs uppercase opacity-80">Total Students</div>
+                     </div>
+                     <div class="bg-white/10 backdrop-blur-md rounded-xl p-3 text-center min-w-[100px] border border-white/10">
+                        <div class="text-2xl font-bold">${myClasses.length}</div>
+                        <div class="text-xs uppercase opacity-80">Classes</div>
+                     </div>
+                </div>
+            </div>
+
+            <!-- 2. Action Cards Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Add Student Form -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <div class="flex items-center gap-2 mb-6 border-b border-gray-100 pb-4">
+                        <i class="fas fa-user-plus text-blue-500"></i>
+                        <h3 class="font-bold text-gray-800">Add New Student</h3>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <!-- Name -->
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-user"></i></span>
+                            <input id="st-name" placeholder="Full Name" class="w-full pl-10 p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700">
+                        </div>
+
+                        <!-- Adm & Mobile -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-id-card"></i></span>
+                                <input id="st-adm" placeholder="Adm No" class="w-full pl-10 p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700">
+                            </div>
+                            <div class="relative">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-phone"></i></span>
+                                <input id="st-mobile" placeholder="Mobile" class="w-full pl-10 p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700">
+                            </div>
+                        </div>
+
+                        <!-- Father's Name -->
+                         <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-male"></i></span>
+                            <input id="st-father" placeholder="Father's Name" class="w-full pl-10 p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700">
+                        </div>
+
+                         <!-- DOB & Class -->
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="relative">
+                                <input id="st-dob" type="date" class="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700 text-gray-400">
+                            </div>
+                            <div class="relative">
+                                <select id="st-class" class="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700 appearance-none cursor-pointer">${classOptions}</select>
+                                <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                            </div>
+                        </div>
+
+                        <button onclick="addStudent()" id="btn-add-st" class="w-full py-3 bg-blue-600 text-white rounded-xl font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition mt-2 flex items-center justify-center gap-2"><i class="fas fa-plus"></i> Add Student</button>
+                    </div>
+                </div>
+
+                <!-- Bulk Import -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col">
+                    <div class="flex items-center gap-2 mb-6 border-b border-gray-100 pb-4">
+                        <i class="fas fa-file-excel text-green-500"></i>
+                        <h3 class="font-bold text-gray-800">Bulk Import</h3>
+                        <span class="text-xs text-gray-400 ml-auto">(Cols: Name, Adm, DOB, Mobile)</span>
+                    </div>
+
+                    <div class="flex-1 flex flex-col gap-4">
+                         <div class="relative">
+                            <select id="bulk-st-class" class="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-green-100 transition text-sm font-bold text-gray-700 appearance-none cursor-pointer">${classOptions}</select>
+                            <i class="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                        
+                        <div class="flex-1 border-2 border-dashed border-gray-200 rounded-xl bg-gray-50 hover:bg-green-50/30 transition relative group flex flex-col items-center justify-center p-8 text-center cursor-pointer">
+                            <input type="file" id="bulk-st-file" accept=".xlsx, .xls, .csv" class="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full">
+                            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-2xl mb-3 group-hover:scale-110 transition"><i class="fas fa-cloud-upload-alt"></i></div>
+                            <h4 class="font-bold text-gray-700">Click to upload or drag file</h4>
+                            <p class="text-xs text-gray-400 mt-1">XLSX, XLS, CSV supported</p>
+                        </div>
+
+                        <button onclick="processBulkStudentUpload()" class="w-full py-3 bg-green-600 text-white rounded-xl font-bold shadow-lg shadow-green-200 hover:bg-green-700 transition flex items-center justify-center gap-2"><i class="fas fa-file-import"></i> Import Students</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Directory & Table -->
+             <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col min-h-[500px]">
+                <!-- Toolbar -->
+                <div class="p-4 border-b border-gray-100 flex flex-col md:flex-row gap-4 justify-between items-center bg-gray-50/50">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-list text-gray-400"></i>
+                         <h3 class="font-bold text-gray-700">Student Directory</h3>
+                         <span class="bg-gray-200 text-gray-600 text-xs px-2 py-0.5 rounded-full font-bold">${myStudents.length}</span>
+                    </div>
+
+                    <div class="flex w-full md:w-auto gap-3">
+                         <div class="relative flex-1 md:w-64">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                            <input type="text" id="search-student" onkeyup="filterTable('search-student', 'table-students')" placeholder="Search..." class="w-full pl-8 pr-4 py-2 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:ring-2 focus:ring-purple-100 font-medium">
+                        </div>
+                        <select id="filter-class" onchange="filterStudents()" class="px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm font-bold text-gray-600 outline-none cursor-pointer hover:bg-gray-50 transition w-32">${filterOptions}</select>
+                        
+                        <div class="flex gap-1">
+                            <button onclick="downloadStudents('pdf')" class="w-9 h-9 rounded-lg bg-red-100 text-red-500 hover:bg-red-500 hover:text-white transition flex items-center justify-center shadow-sm"><i class="fas fa-file-pdf"></i></button>
+                            <button onclick="downloadStudents('excel')" class="w-9 h-9 rounded-lg bg-green-100 text-green-600 hover:bg-green-600 hover:text-white transition flex items-center justify-center shadow-sm"><i class="fas fa-file-excel"></i></button>
+                            <button onclick="deleteSelectedStudents()" class="w-9 h-9 rounded-lg bg-gray-100 text-gray-400 hover:bg-red-500 hover:text-white transition flex items-center justify-center shadow-sm"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Container -->
+                <div class="overflow-x-auto flex-1 bg-white">
+                    <table id="table-students" class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50/50 text-gray-500 text-xs uppercase font-bold tracking-wider">
+                            <tr>
+                                <th class="p-4 border-b border-gray-100 w-10 text-center"><input type="checkbox" id="select-all-students" onclick="toggleSelectAll()" class="w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500"></th>
+                                <th class="p-4 border-b border-gray-100">Student Info</th>
+                                <th class="p-4 border-b border-gray-100 hidden md:table-cell">Adm No</th>
+                                <th class="p-4 border-b border-gray-100 hidden md:table-cell">Full Name</th>
+                                <th class="p-4 border-b border-gray-100">Class</th>
+                                <th class="p-4 border-b border-gray-100 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-tbody" class="divide-y divide-gray-50 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add Student Modal (No longer needed on page logic but keeping hidden structure if referenced by JS - Actually, the form is now ON PAGE, not modal) -->
+            <!-- Removing Modal HTML to prevent ID duplicate conflicts with the on-page form -->
+        </div>`;
+        content.innerHTML = html;
+        filterStudents();
+
+
+
     } else if (tabName === 'exams') {
-        let html = `<div class="bg-white p-6 rounded-lg shadow mb-6 border-t-4 border-blue-500"><h3 class="font-bold mb-4">Create Exam</h3><div class="flex gap-2"><input id="new-exam-name" placeholder="Exam Name" class="border p-2 rounded flex-1 outline-none"><button onclick="addExam()" class="bg-blue-600 text-white px-4 rounded hover:bg-blue-700">Create</button></div></div><div class="bg-white p-6 rounded-lg shadow"><ul class="divide-y">`;
-        db.exams.filter(e => e.institutionId === currentUser.id).forEach(e => { html += `<li class="py-3 flex justify-between items-center"><span>${e.name}</span><div class="flex gap-2"><button onclick="openEditModal('exam', '${e.id}')" class="text-gray-400 hover:text-yellow-500 px-2"><i class="fas fa-pen"></i></button><button onclick="deleteItem('exam', '${e.id}')" class="text-gray-400 hover:text-red-500 px-2"><i class="fas fa-trash"></i></button></div></li>`; });
-        content.innerHTML = html + '</ul></div>';
+        const myExams = db.exams.filter(e => e.institutionId === currentUser.id);
+
+        let html = `
+        <div class="fade-in max-w-4xl mx-auto">
+             <div class="flex flex-col md:flex-row justify-between items-end mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-gray-800">Exam Management</h2>
+                    <p class="text-gray-500 mt-1">Create exams and manage results.</p>
+                </div>
+                 <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-100 flex gap-2 w-full md:w-auto">
+                    <input id="new-exam-name" placeholder="Exam Name (e.g. Final 2024)" class="border-none bg-transparent px-3 py-2 outline-none text-sm font-bold text-gray-700 w-full md:w-64">
+                    <button onclick="addExam()" class="bg-green-600 text-white w-10 h-10 rounded-lg hover:bg-green-700 transition shadow-md flex items-center justify-center"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4">
+        `;
+
+        if (myExams.length === 0) {
+            html += `<div class="py-12 text-center text-gray-400 bg-white rounded-2xl border border-dashed border-gray-200"><i class="fas fa-file-alt text-4xl mb-3 opacity-20"></i><p>No exams created yet.</p></div>`;
+        } else {
+            myExams.forEach(e => {
+                const resCount = db.results.filter(r => r.examId === e.id).length;
+                html += `
+                 <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition flex items-center justify-between group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-14 h-14 rounded-2xl bg-green-50 text-green-600 flex items-center justify-center text-2xl"><i class="fas fa-file-contract"></i></div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-800 group-hover:text-green-600 transition">${e.name}</h3>
+                            <p class="text-xs text-gray-400 font-bold uppercase tracking-wide mt-0.5">${resCount} Results Published</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="openEditModal('exam', '${e.id}')" class="w-10 h-10 rounded-xl bg-gray-50 text-gray-400 hover:bg-yellow-50 hover:text-yellow-600 transition flex items-center justify-center"><i class="fas fa-pen"></i></button>
+                        <button onclick="deleteItem('exam', '${e.id}')" class="w-10 h-10 rounded-xl bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center"><i class="fas fa-trash"></i></button>
+                    </div>
+                 </div>`;
+            });
+        }
+
+        content.innerHTML = html + '</div></div>';
+
     } else if (tabName === 'publish') {
         const myExams = db.exams.filter(e => e.institutionId === currentUser.id).map(e => `<option value="${e.id}">${e.name}</option>`).join('');
         const myClasses = db.classes.filter(c => c.institutionId === currentUser.id).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-        content.innerHTML = `<div class="bg-white p-6 rounded-lg shadow mb-6 border-t-4 border-blue-500"><h3 class="font-bold mb-4">Select Context</h3><div class="flex gap-3 mb-4"><select id="pub-exam" class="border p-2 rounded flex-1 bg-gray-50 outline-none"><option value="">Select Exam</option>${myExams}</select><select id="pub-class" class="border p-2 rounded flex-1 bg-gray-50 outline-none"><option value="">Select Class</option>${myClasses}</select><button onclick="loadPublishTable()" class="bg-blue-600 text-white px-6 rounded hover:bg-blue-700 transition shadow">Load</button></div></div><div id="publish-table-container" class="overflow-x-auto"></div>`;
+
+        content.innerHTML = `
+         <div class="fade-in max-w-7xl mx-auto space-y-6">
+            <!-- 1. Banner -->
+            <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-2xl p-8 text-white shadow-xl flex items-center gap-6 relative overflow-hidden">
+                <div class="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+                <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl backdrop-blur-sm shadow-inner"><i class="fas fa-poll-h"></i></div>
+                <div class="relative z-10">
+                    <h2 class="text-3xl font-black mb-1">Publish Results</h2>
+                    <p class="text-indigo-100 font-medium">Enter marks, calculate grades, and publish student results.</p>
+                </div>
+            </div>
+
+            <!-- 2. Controls & Context -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 gap-4">
+                     <div>
+                        <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-filter text-indigo-500"></i> Select Context</h3>
+                        <p class="text-sm text-gray-500">Choose an exam and class to load the marks sheet.</p>
+                    </div>
+                    <div class="flex gap-2 w-full lg:w-auto">
+                        <button onclick="downloadResults('pdf')" class="flex-1 lg:flex-none py-2.5 px-5 rounded-xl bg-red-50 text-red-600 font-bold hover:bg-red-600 hover:text-white transition flex items-center justify-center gap-2"><i class="fas fa-file-pdf"></i> <span class="hidden sm:inline">PDF</span></button>
+                        <button onclick="downloadResults('excel')" class="flex-1 lg:flex-none py-2.5 px-5 rounded-xl bg-green-50 text-green-600 font-bold hover:bg-green-600 hover:text-white transition flex items-center justify-center gap-2"><i class="fas fa-file-excel"></i> <span class="hidden sm:inline">Excel</span></button>
+                        <button onclick="publishResults()" class="flex-1 lg:flex-none py-2.5 px-6 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200 flex items-center justify-center gap-2"><i class="fas fa-paper-plane"></i> Publish</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end bg-gray-50 p-4 rounded-xl border border-gray-200">
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-1.5"><i class="fas fa-file-alt"></i> Exam</label>
+                        <div class="relative">
+                            <select id="pub-exam" class="w-full p-3 pl-4 bg-white rounded-xl border border-gray-200 outline-none font-bold text-gray-700 appearance-none focus:ring-2 focus:ring-indigo-100 transition cursor-pointer">${myExams ? `<option value="">Select Exam</option>` + myExams : `<option value="">No Exams Created</option>`}</select>
+                            <i class="fas fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                     <div class="md:col-span-4">
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-1.5"><i class="fas fa-users"></i> Class</label>
+                         <div class="relative">
+                            <select id="pub-class" class="w-full p-3 pl-4 bg-white rounded-xl border border-gray-200 outline-none font-bold text-gray-700 appearance-none focus:ring-2 focus:ring-indigo-100 transition cursor-pointer">${myClasses ? `<option value="">Select Class</option>` + myClasses : `<option value="">No Classes Found</option>`}</select>
+                             <i class="fas fa-chevron-down absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                    <div class="md:col-span-4">
+                        <button onclick="loadPublishTable()" class="w-full py-3 bg-purple-600 text-white rounded-xl font-bold shadow-md hover:bg-purple-700 transition flex items-center justify-center gap-2"><i class="fas fa-table"></i> Load Marks Sheet</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Marks Sheet Container -->
+            <div id="publish-table-container" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden min-h-[400px] relative">
+                <div class="absolute inset-0 flex items-center justify-center text-gray-300 flex-col">
+                    <div class="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4 text-3xl"><i class="fas fa-layer-group"></i></div>
+                    <p class="font-bold text-sm">Select an exam and class to view the marks sheet.</p>
+                </div>
+            </div>
+         </div>`;
+
     } else if (tabName === 'profile') {
         const link = `${window.location.origin}${window.location.pathname}?id=${currentUser.id}`;
         const inst = currentUser;
@@ -695,13 +1111,180 @@ function filterTable(inputId, tableId) { const input = document.getElementById(i
 function processBulkStudentUpload() { const fileInput = document.getElementById('bulk-st-file'); const classId = document.getElementById('bulk-st-class').value; if (!classId) return showToast('Select Class', 'error'); if (!fileInput.files.length) return showToast('Select File', 'error'); const file = fileInput.files[0]; const reader = new FileReader(); reader.onload = function (e) { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 }); if (rows.length < 2) return showToast('Invalid File', 'error'); const db = getDB(); let added = 0; for (let i = 1; i < rows.length; i++) { const row = rows[i]; if (!row || row.length < 2) continue; if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo == row[1])) continue; db.students.push({ id: generateId(), institutionId: currentUser.id, classId: classId, name: String(row[0]), admissionNo: String(row[1]), dob: String(row[2]), mobile: String(row[3] || '') }); added++; } saveDB(db); showToast(`Imported ${added} students.`); filterStudents(); }; reader.readAsArrayBuffer(file); }
 function toggleSelectAll() { const master = document.getElementById('select-all-students'); const cbs = document.querySelectorAll('.student-select-cb'); cbs.forEach(cb => cb.checked = master.checked); }
 function deleteSelectedStudents() { const selected = Array.from(document.querySelectorAll('.student-select-cb:checked')).map(cb => cb.value); if (selected.length === 0) return showToast('No students selected', 'error'); if (!confirm(`Delete ${selected.length} students?`)) return; const db = getDB(); db.students = db.students.filter(s => !selected.includes(s.id)); db.results = db.results.filter(r => !selected.includes(r.studentId)); saveDB(db); showToast('Students Deleted'); filterStudents(); }
+// --- ADD STUDENT (FIXED) ---
+function addStudent() {
+    const nameInput = document.getElementById('st-name');
+    const admInput = document.getElementById('st-adm');
+    const dobInput = document.getElementById('st-dob');
+    const classInput = document.getElementById('st-class');
+    const mobileInput = document.getElementById('st-mobile');
+    const fatherInput = document.getElementById('st-father');
+
+    const name = nameInput ? nameInput.value.trim() : '';
+    const adm = admInput ? admInput.value.trim() : '';
+    const dob = dobInput ? dobInput.value : '';
+    const classId = classInput ? classInput.value : '';
+    const mobile = mobileInput ? mobileInput.value.trim() : '';
+    const fatherName = fatherInput ? fatherInput.value.trim() : '';
+
+    if (!name || !adm) return showToast('Name and Admission No. are required', 'error');
+    if (!classId) return showToast('Please select a class', 'error');
+
+    // Authorization Check
+    if (currentUser.authMethod !== 'password' && !dob) return showToast('Date of Birth is required for login', 'error');
+
+    setButtonLoading('btn-add-st', true);
+
+    // Removed setTimeout to perform operation synchronously for reliability
+    try {
+        const db = getDB();
+
+        // Check for duplicate Admission No
+        if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo === adm)) {
+            setButtonLoading('btn-add-st', false);
+            return showToast(`Admission No ${adm} already exists!`, 'error');
+        }
+
+        const newStudent = {
+            id: generateId(),
+            institutionId: currentUser.id,
+            classId,
+            name,
+            admissionNo: adm,
+            dob: dob || '',
+            mobile,
+            fatherName: fatherName || '',
+            password: adm // Default password is admission number
+        };
+
+        db.students.push(newStudent);
+        saveDB(db);
+
+        // Verification: Check if write succeeded
+        const verifyDB = getDB();
+        if (!verifyDB.students.find(s => s.id === newStudent.id)) {
+            throw new Error("Write verification failed");
+        }
+
+        // Success Feedback
+        showToast('Student Added Successfully!');
+
+        // Remember the selected class for filter preference
+        localStorage.setItem('last_filter_class', classId);
+
+        // Close Modal if it exists (by reloading tab content it will be hidden/reset)
+        // Refresh View immediately
+        showInstTab('students');
+
+    } catch (e) {
+        console.error("Add Student Error:", e);
+        showToast("Failed to add student: " + e.message, "error");
+    } finally {
+        if (document.getElementById('btn-add-st')) setButtonLoading('btn-add-st', false);
+    }
+}
+
 function filterStudents() {
-    const filterClassId = document.getElementById('filter-class') ? document.getElementById('filter-class').value : ''; const db = getDB(); let students = db.students.filter(s => s.institutionId === currentUser.id); if (filterClassId) students = students.filter(s => s.classId === filterClassId);
-    students.sort((a, b) => { const cA = db.classes.find(c => c.id === a.classId)?.name || ''; const cB = db.classes.find(c => c.id === b.classId)?.name || ''; return cA.localeCompare(cB) || a.admissionNo.localeCompare(b.admissionNo, undefined, { numeric: true }); });
-    const tbody = document.getElementById('student-tbody'); if (!tbody) return; tbody.innerHTML = '';
-    const master = document.getElementById('select-all-students'); if (master) master.checked = false;
-    if (students.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">No students found.</td></tr>'; return; }
-    students.forEach(s => { const cName = db.classes.find(c => c.id === s.classId)?.name || '-'; const avatar = s.profileImage ? `<img src="${s.profileImage}" class="w-8 h-8 rounded-full object-cover">` : `<div class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xs"><i class="fas fa-user"></i></div>`; tbody.innerHTML += `<tr class="border-b hover:bg-blue-50/30 transition group"><td class="p-3 text-center"><input type="checkbox" class="student-select-cb w-4 h-4 accent-blue-600 rounded cursor-pointer" value="${s.id}"></td><td class="p-3 font-mono text-gray-600">${s.admissionNo}</td><td class="p-3">${avatar}</td><td class="p-3 font-bold text-gray-800">${s.name}</td><td class="p-3"><span class="bg-blue-50 text-blue-700 px-2 py-1 rounded-md text-xs font-bold border border-blue-100">${cName}</span></td><td class="p-3 text-right opacity-0 group-hover:opacity-100 transition"><button onclick="openEditModal('student', '${s.id}')" class="text-gray-400 hover:text-yellow-500 mr-3 transition"><i class="fas fa-pen"></i></button><button onclick="deleteItem('student', '${s.id}')" class="text-gray-400 hover:text-red-500 transition"><i class="fas fa-trash"></i></button></td></tr>`; });
+    console.log("Rendering Student List...");
+    const filterSelect = document.getElementById('filter-class');
+
+    // Attempt to restore last filter if available and matches current content
+    if (filterSelect && !filterSelect.value && localStorage.getItem('last_filter_class')) {
+        const lastClass = localStorage.getItem('last_filter_class');
+        // Only set if the option actually exists (prevents filter lock on deleted classes)
+        if (filterSelect.querySelector(`option[value="${lastClass}"]`)) {
+            filterSelect.value = lastClass;
+        }
+    }
+
+    const filterClassId = filterSelect ? filterSelect.value : '';
+    const db = getDB();
+
+    // Debugging: Log data to console
+    console.log(`Total Students in DB: ${db.students.length}`);
+    console.log(`Current Institution ID: ${currentUser.id}`);
+
+    // Get all students for this institution
+    let students = db.students.filter(s => s.institutionId === currentUser.id);
+    console.log(`Students for this Inst: ${students.length}`);
+
+    // Apply Class Filter
+    if (filterClassId) {
+        students = students.filter(s => s.classId === filterClassId);
+    }
+
+    // Sort: Class Name then Admission No
+    students.sort((a, b) => {
+        const cA = db.classes.find(c => c.id === a.classId)?.name || '';
+        const cB = db.classes.find(c => c.id === b.classId)?.name || '';
+        return cA.localeCompare(cB, undefined, { numeric: true }) || a.admissionNo.localeCompare(b.admissionNo, undefined, { numeric: true });
+    });
+
+    const tbody = document.getElementById('student-tbody');
+    if (!tbody) {
+        console.error("Error: Student Table Body (student-tbody) not found in DOM.");
+        return;
+    }
+
+    // Reset Master Checkbox
+    const master = document.getElementById('select-all-students');
+    if (master) master.checked = false;
+
+    if (students.length === 0) {
+        tbody.innerHTML = `
+        <tr>
+            <td colspan="6" class="p-12 text-center text-gray-400">
+                <div class="flex flex-col items-center">
+                    <i class="fas fa-user-slash text-4xl mb-3 opacity-20"></i>
+                    <p>No students found.${filterClassId ? ' Try clearing the class filter.' : ''}</p>
+                </div>
+            </td>
+        </tr>`;
+        return;
+    }
+
+    // Performance Update: Build HTML string first
+    let rowsHTML = '';
+    students.forEach(s => {
+        const cName = db.classes.find(c => c.id === s.classId)?.name || '-';
+        const avatar = s.profileImage ? `<img src="${s.profileImage}" class="w-10 h-10 rounded-full object-cover border border-gray-200">` : `<div class="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 text-sm font-bold border border-indigo-100">${s.name.charAt(0)}</div>`;
+
+        rowsHTML += `
+        <tr class="border-b border-gray-50 hover:bg-gray-50 transition group">
+            <td class="p-4 text-center">
+                <input type="checkbox" class="student-select-cb w-4 h-4 rounded border-gray-300 text-purple-600 focus:ring-purple-500 cursor-pointer" value="${s.id}">
+            </td>
+            <td class="p-4">
+               <div class="flex items-center gap-3">
+                   ${avatar}
+                   <div class="md:hidden">
+                       <p class="font-bold text-gray-800 text-sm">${s.name}</p>
+                       <p class="text-xs text-gray-500">${s.admissionNo}</p>
+                   </div>
+               </div>
+            </td>
+            <td class="p-4 font-mono text-gray-600 font-medium text-sm hidden md:table-cell">${s.admissionNo}</td>
+            <td class="p-4 font-bold text-gray-800 hidden md:table-cell">${s.name}</td>
+            <td class="p-4">
+                <span class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg text-xs font-bold border border-indigo-100 inline-block min-w-[60px] text-center">
+                    ${cName}
+                </span>
+            </td>
+            <td class="p-4 text-right">
+                <div class="flex justify-end gap-2 opacity-100 md:opacity-0 group-hover:opacity-100 transition">
+                    <button onclick="openEditModal('student', '${s.id}')" class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-yellow-100 hover:text-yellow-600 transition flex items-center justify-center" title="Edit">
+                        <i class="fas fa-pen text-xs"></i>
+                    </button>
+                    <button onclick="deleteItem('student', '${s.id}')" class="w-8 h-8 rounded-lg bg-gray-100 text-gray-500 hover:bg-red-100 hover:text-red-600 transition flex items-center justify-center" title="Delete">
+                        <i class="fas fa-trash text-xs"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>`;
+    });
+
+    tbody.innerHTML = rowsHTML;
+    console.log("Student List Rendered Successfully.");
 }
 function downloadStudents(format) { const db = getDB(); const filterClassId = document.getElementById('filter-class').value; let students = db.students.filter(s => s.institutionId === currentUser.id); if (filterClassId) students = students.filter(s => s.classId === filterClassId); students.sort((a, b) => { const cA = db.classes.find(c => c.id === a.classId)?.name || ''; const cB = db.classes.find(c => c.id === b.classId)?.name || ''; return cA.localeCompare(cB) || a.admissionNo.localeCompare(b.admissionNo, undefined, { numeric: true }); }); const data = students.map(s => ({ "Admission": s.admissionNo, "Name": s.name, "Class": db.classes.find(c => c.id === s.classId)?.name || "-", "DOB": s.dob, "Mobile": s.mobile })); if (format === 'excel') { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "Students"); XLSX.writeFile(wb, "Student_List.xlsx"); } else { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Student List", 14, 15); doc.autoTable({ head: [Object.keys(data[0])], body: data.map(Object.values), startY: 20 }); doc.save("Student_List.pdf"); } }
 function downloadResults(format) {
