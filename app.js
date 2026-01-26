@@ -1108,7 +1108,120 @@ function showInstTab(tabName) {
 
 // --- HELPERS ---
 function filterTable(inputId, tableId) { const input = document.getElementById(inputId); const filter = input.value.toUpperCase(); const table = document.getElementById(tableId); if (!table) return; const tr = table.getElementsByTagName("tr"); for (let i = 1; i < tr.length; i++) { let visible = false; const tds = tr[i].getElementsByTagName("td"); for (let j = 0; j < tds.length; j++) { if (tds[j] && tds[j].textContent.toUpperCase().indexOf(filter) > -1) { visible = true; break; } } tr[i].style.display = visible ? "" : "none"; } }
-function processBulkStudentUpload() { const fileInput = document.getElementById('bulk-st-file'); const classId = document.getElementById('bulk-st-class').value; if (!classId) return showToast('Select Class', 'error'); if (!fileInput.files.length) return showToast('Select File', 'error'); const file = fileInput.files[0]; const reader = new FileReader(); reader.onload = function (e) { const data = new Uint8Array(e.target.result); const workbook = XLSX.read(data, { type: 'array' }); const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 }); if (rows.length < 2) return showToast('Invalid File', 'error'); const db = getDB(); let added = 0; for (let i = 1; i < rows.length; i++) { const row = rows[i]; if (!row || row.length < 2) continue; if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo == row[1])) continue; db.students.push({ id: generateId(), institutionId: currentUser.id, classId: classId, name: String(row[0]), admissionNo: String(row[1]), dob: String(row[2]), mobile: String(row[3] || '') }); added++; } saveDB(db); showToast(`Imported ${added} students.`); filterStudents(); }; reader.readAsArrayBuffer(file); }
+// --- BULK IMPORT (BATCHED TO PREVENT CRASHES) ---
+function processBulkStudentUpload() {
+    const fileInput = document.getElementById('bulk-st-file');
+    const classId = document.getElementById('bulk-st-class').value;
+
+    if (!classId) return showToast('Select Class', 'error');
+    if (!fileInput.files.length) return showToast('Select File', 'error');
+
+    const btn = document.querySelector('button[onclick="processBulkStudentUpload()"]');
+    const originalBtnText = btn ? btn.innerHTML : 'Import';
+
+    // UI Feedback: Lock
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Processing... 0%';
+    }
+
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function (e) {
+        try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: 'array' });
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
+
+            if (rows.length < 2) throw new Error('Invalid File or Empty');
+
+            const db = getDB();
+            let added = 0;
+            let currentRow = 1; // Start after header
+            const totalRows = rows.length;
+            const BATCH_SIZE = 50; // Process 50 rows at a time
+
+            function processBatch() {
+                try {
+                    const batchEnd = Math.min(currentRow + BATCH_SIZE, totalRows);
+
+                    for (; currentRow < batchEnd; currentRow++) {
+                        const row = rows[currentRow];
+                        if (!row || row.length < 2) continue;
+
+                        // Check duplication
+                        if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo == row[1])) continue;
+
+                        db.students.push({
+                            id: generateId(),
+                            institutionId: currentUser.id,
+                            classId: classId,
+                            name: String(row[0]),
+                            admissionNo: String(row[1]),
+                            dob: String(row[2]),
+                            mobile: String(row[3] || '')
+                        });
+                        added++;
+                    }
+
+                    // Update UI Progress
+                    if (btn) {
+                        const percent = Math.floor((currentRow / totalRows) * 100);
+                        btn.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> Processing... ${percent}%`;
+                    }
+
+                    if (currentRow < totalRows) {
+                        // Schedule next batch
+                        setTimeout(processBatch, 10);
+                    } else {
+                        // COMPLETE
+                        completeUpload(db, added);
+                    }
+                } catch (err) {
+                    console.error("Batch Error:", err);
+                    resetUI(err.message);
+                }
+            }
+
+            // Start Batching
+            processBatch();
+
+        } catch (error) {
+            console.error("Parse Error:", error);
+            resetUI('Failed to parse file');
+        }
+    };
+
+    reader.onerror = function () { resetUI('File Read Error'); };
+    reader.readAsArrayBuffer(file);
+
+    function completeUpload(db, count) {
+        saveDB(db);
+        showToast(`Successfully imported ${count} students.`);
+        filterStudents();
+        resetUI();
+        document.getElementById('modal-bulk-import').classList.add('hidden');
+    }
+
+    function resetUI(errorMsg) {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalBtnText;
+        }
+        if (errorMsg) showToast(errorMsg, 'error');
+    }
+}
+
+// --- SAFETY: AUTO-RESET SESSION ON LOAD ---
+// If the user reloads because of a crash, this ensures the UI isn't stuck
+window.addEventListener('load', () => {
+    const lockedButtons = document.querySelectorAll('button:disabled');
+    if (lockedButtons.length > 0) {
+        console.warn("Found locked buttons on load. Force releasing...");
+        lockedButtons.forEach(b => b.disabled = false);
+    }
+});
 function toggleSelectAll() { const master = document.getElementById('select-all-students'); const cbs = document.querySelectorAll('.student-select-cb'); cbs.forEach(cb => cb.checked = master.checked); }
 function deleteSelectedStudents() { const selected = Array.from(document.querySelectorAll('.student-select-cb:checked')).map(cb => cb.value); if (selected.length === 0) return showToast('No students selected', 'error'); if (!confirm(`Delete ${selected.length} students?`)) return; const db = getDB(); db.students = db.students.filter(s => !selected.includes(s.id)); db.results = db.results.filter(r => !selected.includes(r.studentId)); saveDB(db); showToast('Students Deleted'); filterStudents(); }
 // --- ADD STUDENT (FIXED) ---
@@ -1184,9 +1297,15 @@ function addStudent() {
     }
 }
 
+// --- PAGINATION STATE ---
+let currentPage = 1;
+const ITEMS_PER_PAGE = 50;
+
 function filterStudents() {
     console.log("Rendering Student List...");
     const filterSelect = document.getElementById('filter-class');
+    const searchInput = document.getElementById('search-student');
+    const searchTerm = searchInput ? searchInput.value.toUpperCase() : '';
 
     // Attempt to restore last filter if available and matches current content
     if (filterSelect && !filterSelect.value && localStorage.getItem('last_filter_class')) {
@@ -1200,17 +1319,20 @@ function filterStudents() {
     const filterClassId = filterSelect ? filterSelect.value : '';
     const db = getDB();
 
-    // Debugging: Log data to console
-    console.log(`Total Students in DB: ${db.students.length}`);
-    console.log(`Current Institution ID: ${currentUser.id}`);
-
     // Get all students for this institution
     let students = db.students.filter(s => s.institutionId === currentUser.id);
-    console.log(`Students for this Inst: ${students.length}`);
 
     // Apply Class Filter
     if (filterClassId) {
         students = students.filter(s => s.classId === filterClassId);
+    }
+
+    // Apply Search Filter
+    if (searchTerm) {
+        students = students.filter(s =>
+            s.name.toUpperCase().includes(searchTerm) ||
+            s.admissionNo.toString().toUpperCase().includes(searchTerm)
+        );
     }
 
     // Sort: Class Name then Admission No
@@ -1240,12 +1362,25 @@ function filterStudents() {
                 </div>
             </td>
         </tr>`;
+        renderPagination(0, 0);
         return;
     }
 
+    // --- PAGINATION LOGIC ---
+    const totalItems = students.length;
+    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
+
+    // Ensure current page is valid
+    if (currentPage > totalPages) currentPage = totalPages;
+    if (currentPage < 1) currentPage = 1;
+
+    const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+    const endIdx = startIdx + ITEMS_PER_PAGE;
+    const paginatedStudents = students.slice(startIdx, endIdx);
+
     // Performance Update: Build HTML string first
     let rowsHTML = '';
-    students.forEach(s => {
+    paginatedStudents.forEach(s => {
         const cName = db.classes.find(c => c.id === s.classId)?.name || '-';
         const avatar = s.profileImage ? `<img src="${s.profileImage}" class="w-10 h-10 rounded-full object-cover border border-gray-200">` : `<div class="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 text-sm font-bold border border-indigo-100">${s.name.charAt(0)}</div>`;
 
@@ -1284,7 +1419,43 @@ function filterStudents() {
     });
 
     tbody.innerHTML = rowsHTML;
+    renderPagination(totalItems, totalPages);
     console.log("Student List Rendered Successfully.");
+}
+
+function renderPagination(totalItems, totalPages) {
+    const container = document.getElementById('student-pagination');
+    if (!container) {
+        // Create container if it doesn't exist (after table)
+        const tableContainer = document.querySelector('#student-tbody').closest('.overflow-hidden');
+        if (tableContainer) {
+            const div = document.createElement('div');
+            div.id = 'student-pagination';
+            div.className = 'p-4 border-t border-gray-100 bg-white flex justify-between items-center';
+            tableContainer.appendChild(div);
+        } else {
+            return;
+        }
+    }
+
+    const pagContainer = document.getElementById('student-pagination');
+    if (totalItems === 0) {
+        pagContainer.innerHTML = '';
+        return;
+    }
+
+    pagContainer.innerHTML = `
+        <span class="text-sm text-gray-500">Showing <span class="font-bold text-gray-800">${Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, totalItems)}</span> to <span class="font-bold text-gray-800">${Math.min(currentPage * ITEMS_PER_PAGE, totalItems)}</span> of <span class="font-bold text-gray-800">${totalItems}</span> students</span>
+        <div class="flex gap-2">
+            <button onclick="changePage(-1)" ${currentPage === 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-sm font-bold">Previous</button>
+            <button onclick="changePage(1)" ${currentPage === totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-sm font-bold">Next</button>
+        </div>
+    `;
+}
+
+function changePage(delta) {
+    currentPage += delta;
+    filterStudents();
 }
 function downloadStudents(format) { const db = getDB(); const filterClassId = document.getElementById('filter-class').value; let students = db.students.filter(s => s.institutionId === currentUser.id); if (filterClassId) students = students.filter(s => s.classId === filterClassId); students.sort((a, b) => { const cA = db.classes.find(c => c.id === a.classId)?.name || ''; const cB = db.classes.find(c => c.id === b.classId)?.name || ''; return cA.localeCompare(cB) || a.admissionNo.localeCompare(b.admissionNo, undefined, { numeric: true }); }); const data = students.map(s => ({ "Admission": s.admissionNo, "Name": s.name, "Class": db.classes.find(c => c.id === s.classId)?.name || "-", "DOB": s.dob, "Mobile": s.mobile })); if (format === 'excel') { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "Students"); XLSX.writeFile(wb, "Student_List.xlsx"); } else { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Student List", 14, 15); doc.autoTable({ head: [Object.keys(data[0])], body: data.map(Object.values), startY: 20 }); doc.save("Student_List.pdf"); } }
 function downloadResults(format) {
