@@ -1108,21 +1108,20 @@ function showInstTab(tabName) {
 
 // --- HELPERS ---
 function filterTable(inputId, tableId) { const input = document.getElementById(inputId); const filter = input.value.toUpperCase(); const table = document.getElementById(tableId); if (!table) return; const tr = table.getElementsByTagName("tr"); for (let i = 1; i < tr.length; i++) { let visible = false; const tds = tr[i].getElementsByTagName("td"); for (let j = 0; j < tds.length; j++) { if (tds[j] && tds[j].textContent.toUpperCase().indexOf(filter) > -1) { visible = true; break; } } tr[i].style.display = visible ? "" : "none"; } }
-// --- BULK IMPORT (BATCHED TO PREVENT CRASHES) ---
-function processBulkStudentUpload() {
+window.processBulkStudentUpload = function () { // Attach to window to ensure global availability
     const fileInput = document.getElementById('bulk-st-file');
     const classId = document.getElementById('bulk-st-class').value;
-
-    if (!classId) return showToast('Select Class', 'error');
-    if (!fileInput.files.length) return showToast('Select File', 'error');
-
+    // Find the button that called this function
     const btn = document.querySelector('button[onclick="processBulkStudentUpload()"]');
-    const originalBtnText = btn ? btn.innerHTML : 'Import';
 
-    // UI Feedback: Lock
+    if (!classId) return showToast('Please Select a Class first', 'error');
+    if (!fileInput.files.length) return showToast('Please Select a File', 'error');
+
+    // 1. LOCK UI / SET LOADING STATE
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Processing... 0%';
+        btn.dataset.originalText = btn.innerHTML; // Store original text
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
     }
 
     const file = fileInput.files[0];
@@ -1132,96 +1131,101 @@ function processBulkStudentUpload() {
         try {
             const data = new Uint8Array(e.target.result);
             const workbook = XLSX.read(data, { type: 'array' });
+
+            if (!workbook.SheetNames.length) throw new Error("Excel file is empty");
+
             const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { header: 1 });
 
-            if (rows.length < 2) throw new Error('Invalid File or Empty');
+            if (rows.length < 2) throw new Error("No data found in file (Row 1 must be headers)");
 
             const db = getDB();
             let added = 0;
-            let currentRow = 1; // Start after header
+            let skipped = 0;
+
+            // CHUNKING CONFIGURATION
             const totalRows = rows.length;
-            const BATCH_SIZE = 50; // Process 50 rows at a time
+            const CHUNK_SIZE = 50; // Process 50 rows at a time to keep UI responsive
+            let currentIndex = 1; // Start at 1 to skip header
 
-            function processBatch() {
+            function processChunk() {
                 try {
-                    const batchEnd = Math.min(currentRow + BATCH_SIZE, totalRows);
+                    const chunkEnd = Math.min(currentIndex + CHUNK_SIZE, totalRows);
 
-                    for (; currentRow < batchEnd; currentRow++) {
-                        const row = rows[currentRow];
-                        if (!row || row.length < 2) continue;
+                    for (let i = currentIndex; i < chunkEnd; i++) {
+                        const row = rows[i];
+                        if (!row || row.length < 2) {
+                            skipped++;
+                            continue;
+                        }
 
-                        // Check duplication
-                        if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo == row[1])) continue;
+                        // row[0]=Name, row[1]=Adm, row[2]=DOB, row[3]=Mobile
+                        // Duplicate Check
+                        if (db.students.some(s => s.institutionId === currentUser.id && s.admissionNo == row[1])) {
+                            skipped++;
+                            continue;
+                        }
 
                         db.students.push({
                             id: generateId(),
                             institutionId: currentUser.id,
                             classId: classId,
-                            name: String(row[0]),
-                            admissionNo: String(row[1]),
-                            dob: String(row[2]),
+                            name: String(row[0] || '').trim(),
+                            admissionNo: String(row[1] || '').trim(),
+                            dob: String(row[2] || ''),
                             mobile: String(row[3] || '')
                         });
                         added++;
                     }
 
-                    // Update UI Progress
-                    if (btn) {
-                        const percent = Math.floor((currentRow / totalRows) * 100);
-                        btn.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> Processing... ${percent}%`;
+                    currentIndex = chunkEnd;
+
+                    // Update Progress
+                    if (btn) btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${Math.round((currentIndex / totalRows) * 100)}%`;
+
+                    if (currentIndex < totalRows) {
+                        // Schedule next chunk
+                        setTimeout(processChunk, 10);
+                    } else {
+                        // 2. FINISH & UNLOCK
+                        saveDB(db);
+                        showToast(`Success! Added: ${added}, Skipped: ${skipped}`);
+                        filterStudents(); // Refresh UI
+                        resetUI();
                     }
 
-                    if (currentRow < totalRows) {
-                        // Schedule next batch
-                        setTimeout(processBatch, 10);
-                    } else {
-                        // COMPLETE
-                        completeUpload(db, added);
-                    }
-                } catch (err) {
-                    console.error("Batch Error:", err);
-                    resetUI(err.message);
+                } catch (chunkError) {
+                    console.error("Chunk Error:", chunkError);
+                    showToast("Error processing chunk: " + chunkError.message, 'error');
+                    resetUI();
                 }
             }
 
-            // Start Batching
-            processBatch();
+            // Start the first chunk
+            processChunk();
 
         } catch (error) {
-            console.error("Parse Error:", error);
-            resetUI('Failed to parse file');
+            console.error("Bulk Import Error:", error);
+            showToast(error.message, 'error');
+            resetUI();
         }
     };
 
-    reader.onerror = function () { resetUI('File Read Error'); };
+    reader.onerror = function () {
+        showToast("Failed to read file", 'error');
+        resetUI();
+    };
+
     reader.readAsArrayBuffer(file);
 
-    function completeUpload(db, count) {
-        saveDB(db);
-        showToast(`Successfully imported ${count} students.`);
-        filterStudents();
-        resetUI();
-        document.getElementById('modal-bulk-import').classList.add('hidden');
-    }
-
-    function resetUI(errorMsg) {
+    function resetUI() {
         if (btn) {
             btn.disabled = false;
-            btn.innerHTML = originalBtnText;
+            // Restore original text or default
+            btn.innerHTML = btn.dataset.originalText || '<i class="fas fa-file-import"></i> Import Students';
         }
-        if (errorMsg) showToast(errorMsg, 'error');
+        fileInput.value = ''; // Clear file input to allow re-uploading same file
     }
-}
-
-// --- SAFETY: AUTO-RESET SESSION ON LOAD ---
-// If the user reloads because of a crash, this ensures the UI isn't stuck
-window.addEventListener('load', () => {
-    const lockedButtons = document.querySelectorAll('button:disabled');
-    if (lockedButtons.length > 0) {
-        console.warn("Found locked buttons on load. Force releasing...");
-        lockedButtons.forEach(b => b.disabled = false);
-    }
-});
+};
 function toggleSelectAll() { const master = document.getElementById('select-all-students'); const cbs = document.querySelectorAll('.student-select-cb'); cbs.forEach(cb => cb.checked = master.checked); }
 function deleteSelectedStudents() { const selected = Array.from(document.querySelectorAll('.student-select-cb:checked')).map(cb => cb.value); if (selected.length === 0) return showToast('No students selected', 'error'); if (!confirm(`Delete ${selected.length} students?`)) return; const db = getDB(); db.students = db.students.filter(s => !selected.includes(s.id)); db.results = db.results.filter(r => !selected.includes(r.studentId)); saveDB(db); showToast('Students Deleted'); filterStudents(); }
 // --- ADD STUDENT (FIXED) ---
@@ -1297,15 +1301,9 @@ function addStudent() {
     }
 }
 
-// --- PAGINATION STATE ---
-let currentPage = 1;
-const ITEMS_PER_PAGE = 50;
-
 function filterStudents() {
     console.log("Rendering Student List...");
     const filterSelect = document.getElementById('filter-class');
-    const searchInput = document.getElementById('search-student');
-    const searchTerm = searchInput ? searchInput.value.toUpperCase() : '';
 
     // Attempt to restore last filter if available and matches current content
     if (filterSelect && !filterSelect.value && localStorage.getItem('last_filter_class')) {
@@ -1319,20 +1317,17 @@ function filterStudents() {
     const filterClassId = filterSelect ? filterSelect.value : '';
     const db = getDB();
 
+    // Debugging: Log data to console
+    console.log(`Total Students in DB: ${db.students.length}`);
+    console.log(`Current Institution ID: ${currentUser.id}`);
+
     // Get all students for this institution
     let students = db.students.filter(s => s.institutionId === currentUser.id);
+    console.log(`Students for this Inst: ${students.length}`);
 
     // Apply Class Filter
     if (filterClassId) {
         students = students.filter(s => s.classId === filterClassId);
-    }
-
-    // Apply Search Filter
-    if (searchTerm) {
-        students = students.filter(s =>
-            s.name.toUpperCase().includes(searchTerm) ||
-            s.admissionNo.toString().toUpperCase().includes(searchTerm)
-        );
     }
 
     // Sort: Class Name then Admission No
@@ -1362,25 +1357,12 @@ function filterStudents() {
                 </div>
             </td>
         </tr>`;
-        renderPagination(0, 0);
         return;
     }
 
-    // --- PAGINATION LOGIC ---
-    const totalItems = students.length;
-    const totalPages = Math.ceil(totalItems / ITEMS_PER_PAGE);
-
-    // Ensure current page is valid
-    if (currentPage > totalPages) currentPage = totalPages;
-    if (currentPage < 1) currentPage = 1;
-
-    const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
-    const endIdx = startIdx + ITEMS_PER_PAGE;
-    const paginatedStudents = students.slice(startIdx, endIdx);
-
     // Performance Update: Build HTML string first
     let rowsHTML = '';
-    paginatedStudents.forEach(s => {
+    students.forEach(s => {
         const cName = db.classes.find(c => c.id === s.classId)?.name || '-';
         const avatar = s.profileImage ? `<img src="${s.profileImage}" class="w-10 h-10 rounded-full object-cover border border-gray-200">` : `<div class="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-500 text-sm font-bold border border-indigo-100">${s.name.charAt(0)}</div>`;
 
@@ -1419,43 +1401,7 @@ function filterStudents() {
     });
 
     tbody.innerHTML = rowsHTML;
-    renderPagination(totalItems, totalPages);
     console.log("Student List Rendered Successfully.");
-}
-
-function renderPagination(totalItems, totalPages) {
-    const container = document.getElementById('student-pagination');
-    if (!container) {
-        // Create container if it doesn't exist (after table)
-        const tableContainer = document.querySelector('#student-tbody').closest('.overflow-hidden');
-        if (tableContainer) {
-            const div = document.createElement('div');
-            div.id = 'student-pagination';
-            div.className = 'p-4 border-t border-gray-100 bg-white flex justify-between items-center';
-            tableContainer.appendChild(div);
-        } else {
-            return;
-        }
-    }
-
-    const pagContainer = document.getElementById('student-pagination');
-    if (totalItems === 0) {
-        pagContainer.innerHTML = '';
-        return;
-    }
-
-    pagContainer.innerHTML = `
-        <span class="text-sm text-gray-500">Showing <span class="font-bold text-gray-800">${Math.min((currentPage - 1) * ITEMS_PER_PAGE + 1, totalItems)}</span> to <span class="font-bold text-gray-800">${Math.min(currentPage * ITEMS_PER_PAGE, totalItems)}</span> of <span class="font-bold text-gray-800">${totalItems}</span> students</span>
-        <div class="flex gap-2">
-            <button onclick="changePage(-1)" ${currentPage === 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-sm font-bold">Previous</button>
-            <button onclick="changePage(1)" ${currentPage === totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition text-sm font-bold">Next</button>
-        </div>
-    `;
-}
-
-function changePage(delta) {
-    currentPage += delta;
-    filterStudents();
 }
 function downloadStudents(format) { const db = getDB(); const filterClassId = document.getElementById('filter-class').value; let students = db.students.filter(s => s.institutionId === currentUser.id); if (filterClassId) students = students.filter(s => s.classId === filterClassId); students.sort((a, b) => { const cA = db.classes.find(c => c.id === a.classId)?.name || ''; const cB = db.classes.find(c => c.id === b.classId)?.name || ''; return cA.localeCompare(cB) || a.admissionNo.localeCompare(b.admissionNo, undefined, { numeric: true }); }); const data = students.map(s => ({ "Admission": s.admissionNo, "Name": s.name, "Class": db.classes.find(c => c.id === s.classId)?.name || "-", "DOB": s.dob, "Mobile": s.mobile })); if (format === 'excel') { const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(data), "Students"); XLSX.writeFile(wb, "Student_List.xlsx"); } else { const { jsPDF } = window.jspdf; const doc = new jsPDF(); doc.text("Student List", 14, 15); doc.autoTable({ head: [Object.keys(data[0])], body: data.map(Object.values), startY: 20 }); doc.save("Student_List.pdf"); } }
 function downloadResults(format) {
@@ -1579,9 +1525,110 @@ function saveInstSettings() {
     }
 }
 
-function addClass() { const name = document.getElementById('new-class-name').value; const att = document.getElementById('new-class-att').value; if (!name) return; const db = getDB(); db.classes.push({ id: generateId(), institutionId: currentUser.id, name, totalAttendance: att }); saveDB(db); showToast('Added'); showInstTab('classes'); }
-function manageSubjects(classId) { const db = getDB(); const cls = db.classes.find(c => c.id === classId); const subjects = db.subjects.filter(s => s.classId === classId); const lf = localStorage.getItem('last_full_marks') || ''; const lp = localStorage.getItem('last_pass_marks') || ''; let html = `<div class="p-4 bg-white rounded shadow"><h3 class="font-bold text-lg mb-4">Subjects for ${cls.name}</h3><div class="flex gap-2 mb-4"><input id="sub-name" placeholder="Name" class="border p-2 rounded flex-1 outline-none focus:ring-2 focus:ring-blue-200"><input id="sub-full" type="number" placeholder="Full" value="${lf}" class="border p-2 rounded w-24 outline-none focus:ring-2 focus:ring-blue-200"><input id="sub-pass" type="number" placeholder="Pass" value="${lp}" class="border p-2 rounded w-24 outline-none focus:ring-2 focus:ring-blue-200"><button onclick="addSubject('${classId}')" class="bg-green-600 text-white px-3 rounded">Add</button></div><ul class="divide-y">`; subjects.forEach(s => { html += `<li class="p-2 flex justify-between items-center"><span>${s.name} (${s.passMarks}/${s.fullMarks})</span><div><button onclick="openEditModal('subject', '${s.id}')" class="text-gray-400 hover:text-yellow-500 mr-2"><i class="fas fa-pen"></i></button><button onclick="deleteItem('subject', '${s.id}')" class="text-red-500"><i class="fas fa-trash"></i></button></div></li>`; }); document.getElementById('inst-content-area').innerHTML = html + `</ul><button onclick="showInstTab('classes')" class="mt-4 text-blue-600">Back</button></div>`; }
-function addSubject(classId) { const name = document.getElementById('sub-name').value; const full = document.getElementById('sub-full').value; const pass = document.getElementById('sub-pass').value; if (!name || !full) return; localStorage.setItem('last_full_marks', full); localStorage.setItem('last_pass_marks', pass); const db = getDB(); db.subjects.push({ id: generateId(), classId, name, fullMarks: parseInt(full), passMarks: parseInt(pass) }); saveDB(db); manageSubjects(classId); }
+// --- MANAGE SUBJECTS (MODAL VERSION) ---
+function manageSubjects(classId) {
+    const db = getDB();
+    const cls = db.classes.find(c => c.id === classId);
+    if (!cls) return showToast("Class not found", "error");
+
+    // Populate Modal Info
+    document.getElementById('ms-class-name').innerText = `Managing: ${cls.name}`;
+    document.getElementById('ms-current-class-id').value = classId;
+
+    // Prefill marks from last usage for convenience
+    const lastFull = localStorage.getItem('last_full_marks');
+    const lastPass = localStorage.getItem('last_pass_marks');
+    if (lastFull) document.getElementById('new-sub-full').value = lastFull;
+    if (lastPass) document.getElementById('new-sub-pass').value = lastPass;
+
+    // Render List
+    renderSubjectListModal(classId);
+
+    // Show Modal
+    document.getElementById('modal-manage-subjects').classList.remove('hidden');
+}
+
+function renderSubjectListModal(classId) {
+    const db = getDB();
+    const subjects = db.subjects.filter(s => s.classId === classId);
+    const container = document.getElementById('ms-subject-list');
+
+    container.innerHTML = '';
+
+    if (subjects.length === 0) {
+        container.innerHTML = `
+            <div class="text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+                <i class="fas fa-book-open text-gray-300 text-4xl mb-3"></i>
+                <p class="text-gray-500 font-medium">No subjects added yet.</p>
+            </div>`;
+        return;
+    }
+
+    subjects.forEach(s => {
+        container.innerHTML += `
+        <div class="flex items-center justify-between p-4 bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition group">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-lg"><i class="fas fa-book"></i></div>
+                <div>
+                     <h4 class="font-bold text-gray-800">${s.name}</h4>
+                     <p class="text-xs text-gray-500 font-bold">Max: <span class="text-gray-700">${s.fullMarks}</span> &bull; Pass: <span class="text-red-500">${s.passMarks}</span></p>
+                </div>
+            </div>
+            <div class="flex gap-2 opacity-100 md:opacity-0 group-hover:opacity-100 transition">
+                 <button onclick="openEditModal('subject', '${s.id}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:bg-yellow-50 hover:text-yellow-600 transition flex items-center justify-center"><i class="fas fa-pen text-xs"></i></button>
+                 <button onclick="deleteSubjectBtn('${s.id}')" class="w-8 h-8 rounded-lg bg-gray-50 text-gray-400 hover:bg-red-50 hover:text-red-600 transition flex items-center justify-center"><i class="fas fa-trash text-xs"></i></button>
+            </div>
+        </div>`;
+    });
+}
+
+function addSubjectBtn() {
+    const classId = document.getElementById('ms-current-class-id').value;
+    const nameInput = document.getElementById('new-sub-name');
+    const fullInput = document.getElementById('new-sub-full');
+    const passInput = document.getElementById('new-sub-pass');
+
+    const name = nameInput.value.trim();
+    const full = fullInput.value;
+    const pass = passInput.value;
+
+    if (!name) return showToast("Enter subject name", "error");
+    if (!full || !pass) return showToast("Enter marks", "error");
+
+    // Persist defaults
+    localStorage.setItem('last_full_marks', full);
+    localStorage.setItem('last_pass_marks', pass);
+
+    const db = getDB();
+    db.subjects.push({
+        id: generateId(),
+        classId,
+        name,
+        fullMarks: parseInt(full),
+        passMarks: parseInt(pass)
+    });
+    saveDB(db);
+
+    // Clear Name only (keep marks for rapid entry)
+    nameInput.value = '';
+    nameInput.focus();
+
+    showToast("Subject Added");
+    renderSubjectListModal(classId);
+}
+
+function deleteSubjectBtn(subId) {
+    if (!confirm("Delete this subject?")) return;
+    const db = getDB();
+    db.subjects = db.subjects.filter(s => s.id !== subId);
+    // Also clean up results for this subject? (Optional, maybe too aggressive for now)
+    saveDB(db);
+    showToast("Deleted");
+
+    // Refresh the modal list
+    const classId = document.getElementById('ms-current-class-id').value;
+    renderSubjectListModal(classId);
+}
 
 // --- ADD STUDENT (FIXED) ---
 function addStudent() {
