@@ -26,6 +26,45 @@ const SESSION_KEY = 'normalbox_session_v1';
 const PROCESS_DELAY = 300;
 const INST_ID = 'default_inst_001'; // Single Institution ID
 
+// --- CUSTOM CALENDAR HELPER ---
+// --- CUSTOM CALENDAR HELPER ---
+function initDatePickers() {
+    if (typeof flatpickr !== 'undefined') {
+        // 1. GENERIC DATE (Standard)
+        flatpickr("input[type=date], .custom-picker", {
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "F j, Y",
+            disableMobile: true,
+            theme: "material_blue"
+        });
+
+        // 2. D.O.B. PICKER (Birth Date Specifics)
+        flatpickr(".dob-picker", {
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "F j, Y",
+            disableMobile: true,
+            theme: "material_blue",
+            maxDate: "today",
+            minDate: "1900-01-01",
+            yearSelectorType: 'dropdown' // If supported, else standard year scroll
+        });
+
+        // 3. TIME PICKERS
+        flatpickr("input[type=time], .custom-time-picker", {
+            enableTime: true,
+            noCalendar: true,
+            dateFormat: "H:i",
+            altInput: true,
+            altFormat: "h:i K",
+            disableMobile: true,
+            theme: "material_blue",
+            time_24hr: false
+        });
+    }
+}
+
 let currentUser = null;
 let currentEditType = null;
 let currentEditId = null;
@@ -93,6 +132,7 @@ function getDB() {
     if (!data.classes) data.classes = [];
     if (!data.subjects) data.subjects = [];
     if (!data.exams) data.exams = [];
+    if (!data.events) data.events = [];
 
     return data;
 }
@@ -221,6 +261,7 @@ function initializeAppState() {
         safeSetText('current-date-display', new Date().toLocaleDateString());
         safeSetText('student-date-display', new Date().toLocaleDateString());
     }
+    initDatePickers();
 };
 
 // --- NAVIGATION ---
@@ -281,8 +322,10 @@ function checkInstAuthMethod() {
         input.placeholder = 'Enter Password';
     } else {
         label.innerText = 'Date of Birth';
-        input.type = 'date';
-        input.placeholder = '';
+        input.type = 'text';
+        input.classList.add('dob-picker');
+        input.placeholder = 'Select Date of Birth';
+        setTimeout(initDatePickers, 50); // Re-init after type change
     }
 }
 
@@ -442,8 +485,9 @@ function showStudentTab(tabName) {
     } else if (tabName === 'security') {
         // ... (Keep existing Security logic)
         if (title) title.innerText = 'Security Settings';
-        content.innerHTML = `<div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-xl fade-in"><h4 class="font-bold text-gray-800 border-b pb-4 mb-6">Login Credentials</h4><div class="mb-6"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Admission Number (Login ID)</label><input id="sec-adm" value="${currentUser.admissionNo}" disabled class="w-full p-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed"><p class="text-xs text-gray-400 mt-2"><i class="fas fa-info-circle"></i> Cannot be changed manually.</p></div><div class="mb-8"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Date of Birth (Password)</label><input id="sec-dob" type="date" value="${currentUser.dob}" class="w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-100 outline-none transition"></div><button onclick="saveStudentSecurity()" id="btn-save-sec" class="w-full bg-red-50 text-red-600 border border-red-100 hover:bg-red-600 hover:text-white px-6 py-3 rounded-xl font-bold transition">Update Credentials</button></div>`;
+        content.innerHTML = `<div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-xl fade-in"><h4 class="font-bold text-gray-800 border-b pb-4 mb-6">Login Credentials</h4><div class="mb-6"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Admission Number (Login ID)</label><input id="sec-adm" value="${currentUser.admissionNo}" disabled class="w-full p-3 bg-gray-100 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed"><p class="text-xs text-gray-400 mt-2"><i class="fas fa-info-circle"></i> Cannot be changed manually.</p></div><div class="mb-8"><label class="block text-xs font-bold text-gray-400 uppercase mb-1">Date of Birth (Password)</label><input id="sec-dob" type="text" value="${currentUser.dob}" class="dob-picker w-full p-3 bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-purple-100 outline-none transition" placeholder="Select Date"></div><button onclick="saveStudentSecurity()" id="btn-save-sec" class="w-full bg-red-50 text-red-600 border border-red-100 hover:bg-red-600 hover:text-white px-6 py-3 rounded-xl font-bold transition">Update Credentials</button></div>`;
     }
+    initDatePickers();
 }
 
 // ... (Rest of the file remains unchanged)
@@ -704,6 +748,9 @@ function showInstTab(tabName) {
                 <button onclick="showInstTab('publish')" class="p-4 rounded-xl bg-orange-50 text-orange-700 font-bold flex items-center justify-center gap-3 hover:bg-orange-100 transition border border-orange-100 group">
                     <div class="w-8 h-8 bg-orange-200 text-orange-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-paper-plane"></i></div> Publish Result
                 </button>
+                 <button onclick="showInstTab('calendar')" class="p-4 rounded-xl bg-indigo-50 text-indigo-700 font-bold flex items-center justify-center gap-3 hover:bg-indigo-100 transition border border-indigo-100 group">
+                    <div class="w-8 h-8 bg-indigo-200 text-indigo-700 rounded-full flex items-center justify-center group-hover:scale-110 transition"><i class="fas fa-calendar-alt"></i></div> Calendar
+                </button>
             </div>
 
             <!-- 4. Data Sections -->
@@ -857,7 +904,8 @@ function showInstTab(tabName) {
                          <!-- DOB & Class -->
                         <div class="grid grid-cols-2 gap-4">
                             <div class="relative">
-                                <input id="st-dob" type="date" class="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700 text-gray-400">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"><i class="fas fa-calendar-alt"></i></span>
+                                <input id="st-dob" type="text" placeholder="Select DOB" class="dob-picker w-full pl-10 p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700 text-gray-500">
                             </div>
                             <div class="relative">
                                 <select id="st-class" class="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 outline-none focus:bg-white focus:ring-2 focus:ring-blue-100 transition text-sm font-bold text-gray-700 appearance-none cursor-pointer">${classOptions}</select>
@@ -1049,6 +1097,8 @@ function showInstTab(tabName) {
             </div>
          </div>`;
 
+        } else if (tabName === 'calendar') {
+            renderCalendarModule(content);
         } else if (tabName === 'profile') {
             const link = `${window.location.origin}${window.location.pathname}?id=${currentUser.id}`;
             const inst = currentUser;
@@ -1523,6 +1573,7 @@ function manageSubjects(classId) {
     </div>`;
 
         document.getElementById('inst-content-area').innerHTML = html;
+        initDatePickers(); // Re-init
     } catch (e) {
         console.error("Dashboard Rendering Error:", e);
         document.getElementById('inst-content-area').innerHTML = `
@@ -1532,7 +1583,158 @@ function manageSubjects(classId) {
             <code class="block bg-gray-100 p-2 rounded text-xs mb-4 text-left overflow-auto max-h-32">${e.message}</code>
             <button onclick="location.reload()" class="px-4 py-2 bg-blue-600 text-white rounded-lg">Reload Page</button>
         </div>`;
+    } finally {
+        // GUARANTEED INIT FOR ALL TABS
+        setTimeout(initDatePickers, 100);
     }
+}
+
+// --- CALENDAR MODULE ---
+let calendarInstance = null;
+let currentCalendarDate = new Date().toISOString().split('T')[0];
+
+function renderCalendarModule(container) {
+    const db = getDB();
+    const events = db.events || [];
+
+    container.innerHTML = `
+    <div class="fade-in max-w-6xl mx-auto space-y-6">
+        <!-- Banner -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-8 text-white shadow-xl flex items-center gap-6 relative overflow-hidden">
+            <div class="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2"></div>
+            <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center text-3xl backdrop-blur-sm shadow-inner"><i class="fas fa-calendar-alt"></i></div>
+            <div class="relative z-10">
+                <h2 class="text-3xl font-black mb-1">Academic Calendar</h2>
+                <p class="text-blue-100 font-medium">Manage events, holidays, and schedules.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Left: Visual Calendar -->
+            <div class="lg:col-span-1">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 h-full">
+                    <div id="inline-calendar"></div>
+                </div>
+            </div>
+
+            <!-- Right: Events List & Add -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Selected Date Header -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex justify-between items-center">
+                    <div>
+                        <p class="text-xs font-bold text-gray-400 uppercase tracking-wide">Selected Date</p>
+                        <h3 id="cal-selected-date" class="text-2xl font-black text-gray-800">Today</h3>
+                    </div>
+                    <button onclick="document.getElementById('add-event-form').classList.toggle('hidden')" class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center hover:bg-blue-600 hover:text-white transition shadow-sm font-bold text-xl"><i class="fas fa-plus"></i></button>
+                </div>
+
+                <!-- Add Event Form (Hidden by default) -->
+                <div id="add-event-form" class="hidden bg-gray-50 p-6 rounded-2xl border border-gray-200 space-y-4 fade-in">
+                    <h4 class="font-bold text-gray-700">Add New Event</h4>
+                    <input id="evt-title" placeholder="Event Title (e.g. Annual Sports)" class="w-full p-3 bg-white border border-gray-200 rounded-xl outline-none focus:ring-2 focus:ring-blue-100 font-bold text-gray-700">
+                    <div class="flex gap-4">
+                        <select id="evt-type" class="w-1/2 p-3 bg-white border border-gray-200 rounded-xl outline-none font-bold text-gray-600 cursor-pointer">
+                            <option value="holiday">Holiday</option>
+                            <option value="exam">Exam</option>
+                            <option value="meeting">Meeting</option>
+                            <option value="other">Other</option>
+                        </select>
+                        <button onclick="addCalendarEvent()" class="w-1/2 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 transition shadow-lg">Add Event</button>
+                    </div>
+                </div>
+
+                <!-- Events List -->
+                <div id="cal-events-list" class="space-y-3">
+                    <!-- Events injected here -->
+                </div>
+            </div>
+        </div>
+    </div>`;
+
+    // Init Flatpickr Inline
+    setTimeout(() => {
+        calendarInstance = flatpickr("#inline-calendar", {
+            inline: true,
+            dateFormat: "Y-m-d",
+            theme: "material_blue",
+            defaultDate: currentCalendarDate,
+            onChange: function (selectedDates, dateStr, instance) {
+                currentCalendarDate = dateStr;
+                renderCalendarEvents(dateStr);
+            }
+        });
+        renderCalendarEvents(currentCalendarDate);
+    }, 50);
+}
+
+function renderCalendarEvents(dateStr) {
+    const db = getDB();
+    const dateObj = new Date(dateStr);
+    const formattedDate = dateObj.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    safeSetText('cal-selected-date', formattedDate);
+
+    const events = (db.events || []).filter(e => e.date === dateStr);
+    const container = document.getElementById('cal-events-list');
+
+    if (events.length === 0) {
+        container.innerHTML = `
+        <div class="bg-white p-12 rounded-2xl border border-dashed border-gray-200 text-center">
+            <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300 text-2xl"><i class="far fa-calendar"></i></div>
+            <p class="text-gray-400 font-bold text-sm">No events planned for this day.</p>
+        </div>`;
+    } else {
+        container.innerHTML = events.map(evt => {
+            let color = 'bg-gray-100 text-gray-600';
+            if (evt.type === 'holiday') color = 'bg-red-50 text-red-600';
+            if (evt.type === 'exam') color = 'bg-purple-50 text-purple-600';
+            if (evt.type === 'meeting') color = 'bg-blue-50 text-blue-600';
+
+            return `
+            <div class="bg-white p-4 rounded-xl border border-gray-100 flex justify-between items-center group hover:shadow-md transition">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl ${color} flex items-center justify-center text-lg"><i class="fas fa-bookmark"></i></div>
+                    <div>
+                        <h4 class="font-bold text-gray-800">${evt.title}</h4>
+                        <p class="text-xs font-bold uppercase text-gray-400 tracking-wider">${evt.type}</p>
+                    </div>
+                </div>
+                <button onclick="deleteCalendarEvent('${evt.id}')" class="w-8 h-8 rounded-lg text-gray-300 hover:bg-red-50 hover:text-red-500 transition"><i class="fas fa-trash"></i></button>
+            </div>`;
+        }).join('');
+    }
+}
+
+function addCalendarEvent() {
+    const title = document.getElementById('evt-title').value;
+    const type = document.getElementById('evt-type').value;
+
+    if (!title) return showToast("Enter event title", "error");
+
+    const db = getDB();
+    if (!db.events) db.events = [];
+
+    db.events.push({
+        id: generateId(),
+        date: currentCalendarDate,
+        title,
+        type
+    });
+
+    saveDB(db);
+    showToast("Event Added");
+    document.getElementById('evt-title').value = '';
+    document.getElementById('add-event-form').classList.add('hidden');
+    renderCalendarEvents(currentCalendarDate);
+}
+
+function deleteCalendarEvent(id) {
+    if (!confirm("Delete this event?")) return;
+    const db = getDB();
+    db.events = db.events.filter(e => e.id !== id);
+    saveDB(db);
+    renderCalendarEvents(currentCalendarDate);
+    showToast("Event Deleted");
 }
 
 function quickAddSubject(classId, name) {
@@ -1616,6 +1818,7 @@ function addStudent() {
         showToast('Added');
         setButtonLoading('btn-add-st', false);
         showInstTab('students');
+        setTimeout(initDatePickers, 200); // Double check for re-render
     }, PROCESS_DELAY);
 }
 
@@ -1843,7 +2046,7 @@ function openEditModal(type, id) {
     currentEditType = type; currentEditId = id; const db = getDB(); const container = document.getElementById('modal-inputs'); document.getElementById('modal-overlay').classList.remove('hidden'); container.innerHTML = ''; setTimeout(() => { const inp = container.querySelector('input'); if (inp) inp.focus(); }, 100); if (type === 'class') { const item = db.classes.find(c => c.id === id); container.innerHTML = `<div><label class="text-xs font-bold text-gray-500">Class Name</label><input id="edit-1" value="${item.name}" class="w-full p-3 border rounded mt-1"></div><div><label class="text-xs font-bold text-gray-500">Total Days</label><input id="edit-2" type="number" value="${item.totalAttendance}" class="w-full p-3 border rounded mt-1"></div>`; } else if (type === 'student') {
         const item = db.students.find(s => s.id === id);
         const imgHTML = item.profileImage ? `<img src="${item.profileImage}" class="w-20 h-20 rounded-full object-cover border mx-auto mb-4">` : `<div class="w-20 h-20 rounded-full bg-gray-100 flex items-center justify-center text-2xl text-gray-400 mx-auto mb-4 border"><i class="fas fa-user"></i></div>`;
-        container.innerHTML = `${imgHTML}<div class="grid grid-cols-2 gap-3"><div class="col-span-2"><label class="text-xs font-bold text-gray-500">Full Name</label><input id="edit-1" value="${item.name}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Adm No</label><input id="edit-2" value="${item.admissionNo}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">DOB</label><input id="edit-3" type="date" value="${item.dob}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Father's Name</label><input id="edit-father" value="${item.fatherName || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Mother's Name</label><input id="edit-mother" value="${item.motherName || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Mobile</label><input id="edit-4" value="${item.mobile || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">ID Marks</label><input id="edit-idmark" value="${item.idMark || ''}" class="w-full p-2 border rounded"></div><div class="col-span-2"><label class="text-xs font-bold text-gray-500">Address</label><textarea id="edit-address" rows="2" class="w-full p-2 border rounded">${item.address || ''}</textarea></div>
+        container.innerHTML = `${imgHTML}<div class="grid grid-cols-2 gap-3"><div class="col-span-2"><label class="text-xs font-bold text-gray-500">Full Name</label><input id="edit-1" value="${item.name}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Adm No</label><input id="edit-2" value="${item.admissionNo}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">DOB</label><input id="edit-3" type="text" value="${item.dob}" class="dob-picker w-full p-2 border rounded" placeholder="Select DOB"></div><div><label class="text-xs font-bold text-gray-500">Father's Name</label><input id="edit-father" value="${item.fatherName || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Mother's Name</label><input id="edit-mother" value="${item.motherName || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">Mobile</label><input id="edit-4" value="${item.mobile || ''}" class="w-full p-2 border rounded"></div><div><label class="text-xs font-bold text-gray-500">ID Marks</label><input id="edit-idmark" value="${item.idMark || ''}" class="w-full p-2 border rounded"></div><div class="col-span-2"><label class="text-xs font-bold text-gray-500">Address</label><textarea id="edit-address" rows="2" class="w-full p-2 border rounded">${item.address || ''}</textarea></div>
         <div class="col-span-2 mt-4 pt-4 border-t">
              <label class="text-xs font-bold text-gray-500">Reset Login Password</label>
              <div class="flex gap-2 mt-1">
@@ -1852,6 +2055,7 @@ function openEditModal(type, id) {
              </div>
         </div></div>`;
     } else if (type === 'exam') { const item = db.exams.find(e => e.id === id); container.innerHTML = `<div><label class="text-xs font-bold text-gray-500">Name</label><input id="edit-1" value="${item.name}" class="w-full p-3 border rounded mt-1"></div>`; } else if (type === 'subject') { const item = db.subjects.find(s => s.id === id); container.innerHTML = `<div><label class="text-xs font-bold text-gray-500">Name</label><input id="edit-1" value="${item.name}" class="w-full p-3 border rounded mt-1"></div><div><label class="text-xs font-bold text-gray-500">Full Marks</label><input id="edit-2" type="number" value="${item.fullMarks}" class="w-full p-3 border rounded mt-1"></div><div><label class="text-xs font-bold text-gray-500">Pass Marks</label><input id="edit-3" type="number" value="${item.passMarks}" class="w-full p-3 border rounded mt-1"></div>`; }
+    initDatePickers(); // Re-init modal inputs
 }
 
 function adminResetPassword() {
