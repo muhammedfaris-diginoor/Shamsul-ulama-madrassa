@@ -113,18 +113,22 @@ function getDB() {
     // Initialize with all required arrays
     let data = db ? JSON.parse(db) : { institutions: [], classes: [], subjects: [], students: [], exams: [], results: [] };
 
-    // ENSURE SINGLE INSTITUTION EXISTS
-    if (!data.institutions.find(i => i.id === INST_ID)) {
-        data.institutions.push({
+    // ENSURE SINGLE INSTITUTION EXISTS AND HAS CORRECT CREDENTIALS
+    let defaultInst = data.institutions.find(i => i.id === INST_ID);
+    if (!defaultInst) {
+        defaultInst = {
             id: INST_ID,
             name: 'Shamsul ulama madrassa',
-            email: DEFAULT_INST_EMAIL,
-            pass: DEFAULT_INST_PASS,
             isActive: true,
             authMethod: 'dob',
             address: 'REg no. 10954 chelembrapadam, pottammal'
-        });
+        };
+        data.institutions.push(defaultInst);
     }
+
+    // Always enforce config credentials
+    defaultInst.email = DEFAULT_INST_EMAIL;
+    defaultInst.pass = DEFAULT_INST_PASS;
 
     if (!data.institutions) data.institutions = []; // Fallback safety
     if (!data.students) data.students = [];
