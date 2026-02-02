@@ -138,16 +138,33 @@ function getDB() {
 }
 
 function saveDB(data) {
+    // 1. SAVE TO LOCAL STORAGE (Instant)
     try {
-        if (dbCloud) {
-            dbCloud.ref('/').set(data).catch(err => console.error("Cloud Save Error:", err));
-        }
         localStorage.setItem(DB_KEY, JSON.stringify(data));
-
     } catch (e) {
-        showToast("Storage Full! Image too large.", "error");
-        console.error("Save DB Error:", e);
+        showToast("Local Storage Full!", "error");
     }
+
+    // 2. SAVE TO SERVER (MySQL)
+    fetch('api/save_data.php', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ json_data: data })
+    })
+        .then(response => response.json())
+        .then(result => {
+            if (result.status === 'success') {
+                console.log("Data saved to MySQL");
+            } else {
+                console.error("MySQL Save Error:", result.message);
+                showToast("Sync Error: " + result.message, "error");
+            }
+        })
+        .catch(error => {
+            console.error("Network Error:", error);
+        });
 }
 
 function generateId() { return '_' + Math.random().toString(36).substr(2, 9); }
@@ -220,29 +237,22 @@ function restoreSession() {
 const isOwnerPage = window.location.pathname.includes('owner.html'); // Should be irrelevant but keeping for safety
 
 window.onload = () => {
-    // 1. FAST INIT: Load immediately from LocalStorage
+    // 1. FAST INIT: Load from LocalStorage immediately
     initializeAppState();
 
-    // 2. BACKGROUND SYNC: Fetch new data without blocking UI
-    if (dbCloud) {
-        console.log("Starting background sync...");
-        dbCloud.ref('/').once('value').then(snapshot => {
-            const val = snapshot.val();
-            if (val) {
-                // Check if cloud data is different/newer?
-                // For simplicity in this v1 app: Just save to local.
-                localStorage.setItem(DB_KEY, JSON.stringify(val));
-                console.log("Background sync complete. Data updated.");
-
-                // Optional: Notify user or auto-refresh views if needed
-                // For now, silent update is better UX than blocking loading.
-                // If critical data changes, we could trigger a UI refresh here.
+    // 2. FETCH FROM MYSQL: Sync latest data from server
+    fetch('api/get_data.php')
+        .then(response => response.json())
+        .then(data => {
+            if (data && (data.institutions || data.students)) {
+                console.log("Loaded data from MySQL");
+                localStorage.setItem(DB_KEY, JSON.stringify(data));
+                // Optional: Refresh UI if data changed significantly? 
+                // For now, we assume user is sole editor or accepts eventual consistency.
+                // To force refresh: initializeAppState(); 
             }
-        }).catch(err => {
-            console.error("Background Sync Error:", err);
-            // No action needed, user is already using local data
-        });
-    }
+        })
+        .catch(err => console.error("MySQL Fetch Error:", err));
 };
 
 function initializeAppState() {
@@ -273,6 +283,7 @@ function showLogin(role) {
         if (el) el.classList.add('hidden');
     });
     document.getElementById(`login-form-${role}`).classList.remove('hidden');
+    if (role === 'student') setTimeout(initDatePickers, 50); // Ensure calendar hooks up
 }
 
 function goBackToLanding() {
@@ -314,18 +325,27 @@ function checkInstAuthMethod() {
     if (!inst) return;
 
     const label = document.getElementById('lbl-student-cred');
-    const input = document.getElementById('student-cred');
+    let input = document.getElementById('student-cred');
 
     if (inst.authMethod === 'password') {
         label.innerText = 'Password';
-        input.type = 'password';
-        input.placeholder = 'Enter Password';
+        // Clone to strip Flatpickr listeners if any
+        const clone = input.cloneNode(true);
+        clone.type = 'password';
+        clone.classList.remove('dob-picker', 'flatpickr-input', 'active');
+        clone.placeholder = 'Enter Password';
+        clone.value = ''; // Clear value
+        input.parentNode.replaceChild(clone, input);
     } else {
         label.innerText = 'Date of Birth';
-        input.type = 'text';
-        input.classList.add('dob-picker');
-        input.placeholder = 'Select Date of Birth';
-        setTimeout(initDatePickers, 50); // Re-init after type change
+        // Clone to ensure fresh start
+        const clone = input.cloneNode(true);
+        clone.type = 'text';
+        clone.classList.add('dob-picker');
+        clone.placeholder = 'Select Date of Birth';
+        clone.value = ''; // Clear value
+        input.parentNode.replaceChild(clone, input);
+        setTimeout(initDatePickers, 50);
     }
 }
 
@@ -2025,8 +2045,25 @@ function saveResults(examId, classId) {
             db.results = db.results.filter(r => !(r.examId === examId && studentIds.includes(r.studentId)));
 
             // Add new rank logic
-            tempResults.sort((a, b) => b.total - a.total);
-            tempResults.forEach((r, index) => { r.rank = index + 1; });
+            tempResults.sort((a, b) => {
+                if (b.total !== a.total) { 
+                    return b.total - a.total; 
+                }
+                return b.attendance - a.attendance; 
+            });
+
+            tempResults.forEach((r, index) => { 
+                if (index > 0) {
+                    const prev = tempResults[index - 1];
+                    if (prev.total === r.total && prev.attendance === r.attendance) {
+                        r.rank = prev.rank;
+                    } else {
+                        r.rank = index + 1;
+                    }
+                } else {
+                    r.rank = 1;
+                }
+            });
 
             db.results.push(...tempResults);
             saveDB(db);
