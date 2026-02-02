@@ -1,9 +1,12 @@
 <?php
 // Hostinger Database Configuration
-$servername = "localhost";
-$username = "u446787902_Shamsul_ulama"; // Hostinger Username from screenshot
-$password = "Shamsul_ulama_madrassa@10954"; // Updated Password
-$dbname = "u446787902_Shamsul_ulama"; // Hostinger Database Name from screenshot
+// Load .env file
+$env = parse_ini_file(__DIR__ . '/.env');
+
+$servername = $env['DB_HOST'];
+$username = $env['DB_USER'];
+$password = $env['DB_PASS'];
+$dbname = $env['DB_NAME'];
 
 header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");

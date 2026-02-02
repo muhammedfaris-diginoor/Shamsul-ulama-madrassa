@@ -118,8 +118,8 @@ function getDB() {
         data.institutions.push({
             id: INST_ID,
             name: 'Shamsul ulama madrassa',
-            email: 'Shamsul_ulama_madrassa@gmail.com',
-            pass: 'Shamsul_ulama_madrassa@10954',
+            email: DEFAULT_INST_EMAIL,
+            pass: DEFAULT_INST_PASS,
             isActive: true,
             authMethod: 'dob',
             address: 'REg no. 10954 chelembrapadam, pottammal'
@@ -353,64 +353,80 @@ function checkInstAuthMethod() {
 function handleInstLogin(e) {
     e.preventDefault();
     setButtonLoading('btn-inst-login', true);
-    const email = document.getElementById('inst-email').value;
-    const pass = document.getElementById('inst-pass').value;
-    setTimeout(() => {
-        const user = getDB().institutions.find(i => i.email === email && i.pass === pass);
-        if (user) {
-            if (user.isActive === false) {
-                setButtonLoading('btn-inst-login', false); return showToast('Account Deactivated', 'error');
+
+    // Use requestAnimationFrame to allow UI to update loading state before blocking
+    requestAnimationFrame(() => {
+        try {
+            const email = document.getElementById('inst-email').value;
+            const pass = document.getElementById('inst-pass').value;
+
+            const user = getDB().institutions.find(i => i.email === email && i.pass === pass);
+            if (user) {
+                if (user.isActive === false) {
+                    showToast('Account Deactivated', 'error');
+                } else {
+                    currentUser = user;
+                    saveSession(user, 'inst');
+                    document.getElementById('view-login').classList.add('hidden');
+                    document.getElementById('view-inst').classList.remove('hidden');
+                    showInstTab('home');
+                }
+            } else {
+                showToast('Invalid Credentials', 'error');
             }
-            currentUser = user;
-            saveSession(user, 'inst');
-            document.getElementById('view-login').classList.add('hidden');
-            document.getElementById('view-inst').classList.remove('hidden');
-            showInstTab('home');
-        } else {
-            showToast('Invalid Credentials', 'error');
+        } catch (err) {
+            console.error(err);
+            showToast('Login Error: ' + err.message, 'error');
+        } finally {
+            setButtonLoading('btn-inst-login', false);
         }
-        setButtonLoading('btn-inst-login', false);
-    }, PROCESS_DELAY);
+    });
 }
 
 function handleStudentLogin(e) {
     e.preventDefault();
     setButtonLoading('btn-student-login', true);
 
-    // Hardcoded Institution ID for Single Inst Mode
-    const instId = INST_ID;
-    const adm = document.getElementById('student-adm').value;
-    const cred = document.getElementById('student-cred').value;
+    requestAnimationFrame(() => {
+        try {
+            // Hardcoded Institution ID for Single Inst Mode
+            const instId = INST_ID;
+            const adm = document.getElementById('student-adm').value;
+            const cred = document.getElementById('student-cred').value;
 
-    setTimeout(() => {
-        // No need to check if instId exists as it is hardcoded
-        const db = getDB();
-        const inst = db.institutions.find(i => i.id === instId);
-        const user = db.students.find(s => s.institutionId === instId && s.admissionNo === adm);
+            // No need to check if instId exists as it is hardcoded
+            const db = getDB();
+            const inst = db.institutions.find(i => i.id === instId);
+            const user = db.students.find(s => s.institutionId === instId && s.admissionNo === adm);
 
-        let authorized = false;
-        if (user) {
-            if (inst.authMethod === 'password') {
-                // Default password is admission number if not set
-                const pwd = user.password || user.admissionNo;
-                if (cred === pwd) authorized = true;
-            } else {
-                if (user.dob === cred) authorized = true;
+            let authorized = false;
+            if (user) {
+                if (inst.authMethod === 'password') {
+                    // Default password is admission number if not set
+                    const pwd = user.password || user.admissionNo;
+                    if (cred === pwd) authorized = true;
+                } else {
+                    if (user.dob === cred) authorized = true;
+                }
             }
-        }
 
-        if (authorized) {
-            currentUser = { ...user, role: 'student', instName: inst.name };
-            saveSession(user, 'student');
-            document.getElementById('view-login').classList.add('hidden');
-            document.getElementById('view-student').classList.remove('hidden');
-            updateStudentSidebar();
-            showStudentTab('results');
-        } else {
-            showToast('Student Not Found or Wrong Credentials', 'error');
+            if (authorized) {
+                currentUser = { ...user, role: 'student', instName: inst.name };
+                saveSession(user, 'student');
+                document.getElementById('view-login').classList.add('hidden');
+                document.getElementById('view-student').classList.remove('hidden');
+                updateStudentSidebar();
+                showStudentTab('results');
+            } else {
+                showToast('Student Not Found or Wrong Credentials', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Login Error: ' + err.message, 'error');
+        } finally {
+            setButtonLoading('btn-student-login', false);
         }
-        setButtonLoading('btn-student-login', false);
-    }, PROCESS_DELAY);
+    });
 }
 
 // ... (Previous code remains unchanged)
