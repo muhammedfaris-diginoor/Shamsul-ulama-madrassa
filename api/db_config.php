@@ -2,7 +2,7 @@
 // Hostinger Database Configuration
 $servername = "localhost";
 $username = "u446787902_Shamsul_ulama"; // Hostinger Username from screenshot
-$password = "YourPassword123!"; // IMPORTANT: Change this to the password you set in Hostinger
+$password = "Shamsul_ulama_madrassa@10954"; // Updated Password
 $dbname = "u446787902_Shamsul_ulama"; // Hostinger Database Name from screenshot
 
 header("Access-Control-Allow-Origin: *");

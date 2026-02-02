@@ -119,7 +119,7 @@ function getDB() {
             id: INST_ID,
             name: 'Shamsul ulama madrassa',
             email: 'Shamsul_ulama_madrassa@gmail.com',
-            pass: 'Shamsul_ulama_madrassa@123',
+            pass: 'Shamsul_ulama_madrassa@10954',
             isActive: true,
             authMethod: 'dob',
             address: 'REg no. 10954 chelembrapadam, pottammal'
@@ -2046,13 +2046,13 @@ function saveResults(examId, classId) {
 
             // Add new rank logic
             tempResults.sort((a, b) => {
-                if (b.total !== a.total) { 
-                    return b.total - a.total; 
+                if (b.total !== a.total) {
+                    return b.total - a.total;
                 }
-                return b.attendance - a.attendance; 
+                return b.attendance - a.attendance;
             });
 
-            tempResults.forEach((r, index) => { 
+            tempResults.forEach((r, index) => {
                 if (index > 0) {
                     const prev = tempResults[index - 1];
                     if (prev.total === r.total && prev.attendance === r.attendance) {
